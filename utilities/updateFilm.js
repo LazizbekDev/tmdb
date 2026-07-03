@@ -24,12 +24,18 @@ export function getUpdateKeyboard(contentId, step, isSeries = false) {
         callback_data: `leave_description_${contentId}`,
       },
     ],
-    film: [
-      {
-        text: isSeries ? "Leave current episodes" : "Leave current film",
-        callback_data: `leave_film_${contentId}`,
-      },
-    ],
+    film: isSeries
+      ? [
+          { text: "Leave current episodes", callback_data: `leave_film_${contentId}` },
+          { text: "Add a new episode", callback_data: `add_episode_${contentId}` },
+          { text: "Manage episodes", callback_data: `manage_episodes_${contentId}` },
+        ]
+      : [
+          {
+            text: "Leave current film",
+            callback_data: `leave_film_${contentId}`,
+          },
+        ],
     teaser: [
       {
         text: "Leave current teaser",

@@ -108,9 +108,10 @@ async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, 
     similarMovies.push(...extraMovies);
   }
 
+  similarMovies = similarMovies.slice(0, 3);
   const excludeIds = [movie._id, ...similarMovies.map(m => m._id)];
   const trendingMovies = await getWeeklyTrendingItems({
-    limit: 2,
+    limit: 3,
     excludeIds,
     days: 7,
   });
@@ -171,12 +172,12 @@ async function sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore
     const movieMatches = await Movie.find({
       _id: { $ne: series._id },
       $or: regexQueries,
-    }).select('_id name');
-    similarItems = movieMatches.map((m) => ({ _id: m._id, name: m.name }));
+    }).select('_id name views').sort({ views: -1 }).limit(3);
+    similarItems = movieMatches.slice(0, 3).map((m) => ({ _id: m._id, name: m.name }));
   }
 
   const excludeIds = [series._id, ...similarItems.map((m) => m._id)];
-  const trendingItems = await getWeeklyTrendingItems({ limit: 2, excludeIds, days: 7 });
+  const trendingItems = await getWeeklyTrendingItems({ limit: 3, excludeIds, days: 7 });
   const captionText = buildCaption(series.name, series.caption, ctx.botInfo.username, similarItems, trendingItems);
 
   await ctx.replyWithVideo(firstEpisode.fileId, {

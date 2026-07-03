@@ -104,6 +104,42 @@ export async function handleVideoOrDocument(ctx) {
         await episodes(ctx, file);
         break;
 
+      case "series_update_add_episode": {
+        if (!ctx.session || !ctx.session.targetContentId || !ctx.session.isSeriesUpdate) {
+          await ctx.reply("Series update session expired. Please try again.");
+          break;
+        }
+
+        const series = await import("#model/SeriesModel.js").then((m) => m.default.findById(ctx.session.targetContentId));
+        if (!series) {
+          await ctx.reply("Series not found. Please try again.");
+          break;
+        }
+
+        const seasonNumber = ctx.session.seriesUpdateSeason || "1";
+        const episodeNumber = ctx.session.seriesUpdateEpisodeNumber || "1";
+
+        const season = series.series.find((s) => s.seasonNumber === seasonNumber);
+        if (!season) {
+          series.series.push({
+            seasonNumber,
+            episodes: [{ episodeNumber, fileId: file.file_id }],
+          });
+        } else {
+          season.episodes.push({ episodeNumber, fileId: file.file_id });
+        }
+
+        await series.save();
+        ctx.session.seriesUpdateEpisodeNumber = String(parseInt(episodeNumber, 10) + 1);
+
+        await ctx.reply(`Episode ${episodeNumber} added to Season ${seasonNumber}. Send the next episode or press Done.`, {
+          reply_markup: {
+            inline_keyboard: [[{ text: "✅ Done", callback_data: "series_update_done" }]],
+          },
+        });
+        break;
+      }
+
       case "awaitingNewSeasonDetails":
         await addNewEpisode(ctx, file);
         break;

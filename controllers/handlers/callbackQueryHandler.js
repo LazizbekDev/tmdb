@@ -65,7 +65,13 @@ export function handleCallbackQueries(bot) {
         const keyboard = await generateInteractiveKeyboard(ctx, content, isInWatchlist, isAdmin, "liked");
 
         await ctx.answerCbQuery("👍 We’ll keep finding picks like this for you.");
-        await ctx.telegram.editMessageReplyMarkup(chatId, messageId, null, { inline_keyboard: keyboard });
+        try {
+          await ctx.telegram.editMessageReplyMarkup(chatId, messageId, null, { inline_keyboard: keyboard });
+        } catch (error) {
+          if (!error?.description?.includes("message is not modified")) {
+            throw error;
+          }
+        }
       } else if (callbackData.startsWith("reaction_not_me_")) {
         const contentId = callbackData.replace("reaction_not_me_", "");
         const content = await findContentById(Movie, Series, contentId);
@@ -87,9 +93,103 @@ export function handleCallbackQueries(bot) {
         const keyboard = await generateInteractiveKeyboard(ctx, content, isInWatchlist, isAdmin, "not_me");
 
         await ctx.answerCbQuery("👎 We won’t suggest this one again.");
-        await ctx.telegram.editMessageReplyMarkup(chatId, messageId, null, { inline_keyboard: keyboard });
+        try {
+          await ctx.telegram.editMessageReplyMarkup(chatId, messageId, null, { inline_keyboard: keyboard });
+        } catch (error) {
+          if (!error?.description?.includes("message is not modified")) {
+            throw error;
+          }
+        }
+      } else if (callbackData.startsWith("add_episode_")) {
+        const seriesId = callbackData.replace("add_episode_", "");
+        const series = await getContentById(seriesId);
+        if (!(series instanceof Series)) {
+          return ctx.answerCbQuery("Series not found.");
+        }
+
+        const sortedSeasons = [...series.series].sort((a, b) => parseInt(a.seasonNumber) - parseInt(b.seasonNumber));
+        const lastSeason = sortedSeasons[sortedSeasons.length - 1];
+        const seasonNumber = lastSeason?.seasonNumber || "1";
+        const nextEpisodeNumber = lastSeason?.episodes?.length
+          ? String(parseInt(lastSeason.episodes[lastSeason.episodes.length - 1].episodeNumber) + 1)
+          : "1";
+
+        ctx.session.step = "series_update_add_episode";
+        ctx.session.targetContentId = seriesId;
+        ctx.session.isSeriesUpdate = true;
+        ctx.session.seriesUpdateSeason = seasonNumber;
+        ctx.session.seriesUpdateEpisodeNumber = nextEpisodeNumber;
+
+        await ctx.answerCbQuery("Ready to add a new episode.");
+        await ctx.reply(`Send the video for Season ${seasonNumber}, Episode ${nextEpisodeNumber}.`);
+      } else if (callbackData.startsWith("manage_episodes_")) {
+        const seriesId = callbackData.replace("manage_episodes_", "");
+        const series = await getContentById(seriesId);
+        if (!(series instanceof Series)) {
+          return ctx.answerCbQuery("Series not found.");
+        }
+
+        await ctx.answerCbQuery("Select an episode to delete.");
+        const rows = [];
+
+        series.series
+          .sort((a, b) => parseInt(a.seasonNumber) - parseInt(b.seasonNumber))
+          .forEach((season) => {
+            season.episodes
+              .sort((a, b) => parseInt(a.episodeNumber) - parseInt(b.episodeNumber))
+              .forEach((episode) => {
+                rows.push([
+                  {
+                    text: `S${season.seasonNumber}E${episode.episodeNumber}`,
+                    callback_data: `delete_episode_${seriesId}_${season.seasonNumber}_${episode.episodeNumber}`,
+                  },
+                ]);
+              });
+          });
+
+        rows.push([
+          { text: "↩️ Back", callback_data: `leave_film_${seriesId}` },
+        ]);
+
+        await ctx.reply(`Manage episodes for <b>${series.name}</b>:`, {
+          parse_mode: "HTML",
+          reply_markup: { inline_keyboard: rows },
+        });
+      } else if (callbackData.startsWith("delete_episode_")) {
+        const parts = callbackData.split("_");
+        const seriesId = parts[2];
+        const seasonNumber = parts[3];
+        const episodeNumber = parts[4];
+        const series = await getContentById(seriesId);
+        if (!(series instanceof Series)) {
+          return ctx.answerCbQuery("Series not found.");
+        }
+
+        const season = series.series.find((s) => s.seasonNumber === seasonNumber);
+        if (!season) {
+          return ctx.answerCbQuery("Season not found.");
+        }
+
+        season.episodes = season.episodes
+          .filter((episode) => episode.episodeNumber !== episodeNumber)
+          .map((episode, index) => ({
+            ...episode,
+            episodeNumber: String(index + 1),
+          }));
+
+        await series.save();
+        await ctx.answerCbQuery(`Deleted Season ${seasonNumber}, Episode ${episodeNumber}.`);
+        await ctx.reply(`Episode ${episodeNumber} removed from Season ${seasonNumber}.`);
+      } else if (callbackData === "series_update_done") {
+        delete ctx.session.seriesUpdateSeason;
+        delete ctx.session.seriesUpdateEpisodeNumber;
+        delete ctx.session.targetContentId;
+        delete ctx.session.isSeriesUpdate;
+        delete ctx.session.step;
+        await ctx.answerCbQuery("Series update completed.");
+        await ctx.reply("Series update session finished. You can continue with other updates or save changes.");
       } else if (callbackData === "trending_list") {
-        const trending = await getWeeklyTrendingItems({ limit: 5, days: 7 });
+        const trending = await getWeeklyTrendingItems({ limit: 3, days: 7 });
         if (trending.length === 0) {
           return ctx.answerCbQuery("No trending content found for this week.");
         }
