@@ -14,44 +14,62 @@ export async function getContentById(contentId) {
 }
 
 export function getUpdateKeyboard(contentId, step, isSeries = false) {
-  const options = {
-    name: [
+  const rows = [];
+
+  if (step === "name") {
+    rows.push([
       { text: "Leave current name", callback_data: `leave_name_${contentId}` },
-    ],
-    description: [
+    ]);
+  }
+
+  if (step === "description") {
+    rows.push([
+      { text: "Leave current description", callback_data: `leave_description_${contentId}` },
+    ]);
+  }
+
+  if (step === "film") {
+    rows.push([
       {
-        text: "Leave current description",
-        callback_data: `leave_description_${contentId}`,
+        text: isSeries ? "Leave current episodes" : "Leave current film",
+        callback_data: `leave_film_${contentId}`,
       },
-    ],
-    film: isSeries
-      ? [
-          { text: "Leave current episodes", callback_data: `leave_film_${contentId}` },
-          { text: "Add a new episode", callback_data: `add_episode_${contentId}` },
-          { text: "Manage episodes", callback_data: `manage_episodes_${contentId}` },
-        ]
-      : [
-          {
-            text: "Leave current film",
-            callback_data: `leave_film_${contentId}`,
-          },
-        ],
-    teaser: [
+    ]);
+  }
+
+  if (step === "teaser") {
+    rows.push([
       {
         text: "Leave current teaser",
         callback_data: `leave_teaser_${contentId}`,
       },
-    ],
-    keywords: [
+    ]);
+  }
+
+  if (step === "keywords") {
+    rows.push([
       {
         text: "Leave current keywords",
         callback_data: `leave_keywords_${contentId}`,
       },
-    ],
-    save: [{ text: isSeries ? "Save series" : "Save film", callback_data: `save_${contentId}` }],
-  };
+    ]);
+  }
+
+  if (step === "save") {
+    rows.push([
+      { text: isSeries ? "Save series" : "Save film", callback_data: `save_${contentId}` },
+    ]);
+  }
+
+  if (isSeries) {
+    rows.push([
+      { text: "Add a new episode", callback_data: `add_episode_${contentId}` },
+      { text: "Manage episodes", callback_data: `manage_episodes_${contentId}` },
+    ]);
+  }
+
   return {
-    inline_keyboard: [options[step]],
+    inline_keyboard: rows,
   };
 }
 

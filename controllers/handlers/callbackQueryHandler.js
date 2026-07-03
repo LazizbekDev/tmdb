@@ -9,6 +9,18 @@ import { generateHeader } from "#controllers/list/formatList.js";
 import { handleOnboardingCallback, isOnboardingCallback, startOnboarding } from "#controllers/handlers/onboardingHandler.js";
 import { settingsText, buildSettingsKeyboard } from "#utilities/messages/settingsMessage.js";
 
+function preservePaginationRows(ctx) {
+  const inlineKeyboard = ctx.callbackQuery?.message?.reply_markup?.inline_keyboard || [];
+  return inlineKeyboard.filter((row = []) =>
+    row.every((button) => {
+      if (!button) {return true};
+      if (button.switch_inline_query_current_chat || button.web_app) {return false;}
+      const data = button.callback_data || "";
+      return !/^(reaction_liked_|reaction_not_me_|save_later_|remove_later_|delete_|update_|check_membership|settings_|request_|add_episode_|manage_episodes_|delete_episode_|series_update_done)$/.test(data);
+    })
+  );
+}
+
 export function handleCallbackQueries(bot) {
   bot.on("callback_query", async (ctx) => {
     const callbackData = ctx.callbackQuery.data;
@@ -65,13 +77,8 @@ export function handleCallbackQueries(bot) {
         const keyboard = await generateInteractiveKeyboard(ctx, content, isInWatchlist, isAdmin, "liked");
 
         await ctx.answerCbQuery("👍 We’ll keep finding picks like this for you.");
-        try {
-          await ctx.telegram.editMessageReplyMarkup(chatId, messageId, null, { inline_keyboard: keyboard });
-        } catch (error) {
-          if (!error?.description?.includes("message is not modified")) {
-            throw error;
-          }
-        }
+        const preservedRows = preservePaginationRows(ctx);
+        await ctx.telegram.editMessageReplyMarkup(chatId, messageId, null, { inline_keyboard: [...preservedRows, ...keyboard] });
       } else if (callbackData.startsWith("reaction_not_me_")) {
         const contentId = callbackData.replace("reaction_not_me_", "");
         const content = await findContentById(Movie, Series, contentId);
@@ -93,13 +100,8 @@ export function handleCallbackQueries(bot) {
         const keyboard = await generateInteractiveKeyboard(ctx, content, isInWatchlist, isAdmin, "not_me");
 
         await ctx.answerCbQuery("👎 We won’t suggest this one again.");
-        try {
-          await ctx.telegram.editMessageReplyMarkup(chatId, messageId, null, { inline_keyboard: keyboard });
-        } catch (error) {
-          if (!error?.description?.includes("message is not modified")) {
-            throw error;
-          }
-        }
+        const preservedRows = preservePaginationRows(ctx);
+        await ctx.telegram.editMessageReplyMarkup(chatId, messageId, null, { inline_keyboard: [...preservedRows, ...keyboard] });
       } else if (callbackData.startsWith("add_episode_")) {
         const seriesId = callbackData.replace("add_episode_", "");
         const series = await getContentById(seriesId);
