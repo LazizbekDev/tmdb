@@ -15,16 +15,37 @@ async function sendUnlockMoment(ctx, content, user, isFirstAccess) {
   }
 
   const reaction = await getOrCreateReaction(content, user);
-  await reactToMessage(ctx, reaction.emoji);
 
-  const feedbackText = `${reaction.intro}\n${reaction.body}`;
   if (ctx.update?.callback_query) {
+    await reactToMessage(ctx, reaction.emoji);
+    const feedbackText = `${reaction.intro}\n${reaction.body}`;
     await ctx.answerCbQuery(feedbackText);
-  } else {
-    await ctx.reply(feedbackText, { parse_mode: "HTML" });
   }
 
   return reaction;
+}
+
+function buildCaption(name, baseCaption, botUsername, similarItems, trendingItems) {
+  let newCaption = `🎬 <b>${name.toUpperCase()}</b>\n\n`;
+
+  if (similarItems.length > 0) {
+    newCaption += `<b>🔗 Similar Picks:</b>\n`;
+    similarItems.forEach((item, idx) => {
+      newCaption += `${idx + 1}. <a href="https://t.me/${botUsername}?start=${item._id}">${item.name}</a>\n`;
+    });
+    newCaption += `\n`;
+  }
+
+  if (trendingItems.length > 0) {
+    newCaption += `<b>🔥 This Week's Picks:</b>\n`;
+    trendingItems.forEach((item, idx) => {
+      newCaption += `${idx + 1}. <a href="https://t.me/${botUsername}?start=${item.data._id}">${item.data.name}</a>\n`;
+    });
+    newCaption += `\n`;
+  }
+
+  newCaption += `<i>${baseCaption || ""}</i>`;
+  return newCaption;
 }
 
 async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, isAdmin) {
@@ -46,7 +67,7 @@ async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, 
 
   await sendUnlockMoment(ctx, movie, user, isFirstAccess);
 
-  const keyboard = await generateInteractiveKeyboard(ctx, movie, isInWatchlist, isAdmin, isFirstAccess);
+  const keyboard = await generateInteractiveKeyboard(ctx, movie, isInWatchlist, isAdmin);
 
   const botUsername = ctx.botInfo.username;
   const targetTags = extractGenres(movie.keywords);
@@ -94,22 +115,7 @@ async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, 
     days: 7,
   });
 
-  let newCaption = `🎬 <b>${movie.name.toUpperCase()}</b>\n\n`;
-
-  if (similarMovies.length > 0) {
-    newCaption += `<b>🔗 Similar Movies:</b>\n`;
-    similarMovies.forEach((m, idx) => {
-      newCaption += `${idx + 1}. <a href="https://t.me/${botUsername}?start=${m._id}">${m.name}</a>\n`;
-    });
-    newCaption += `\n`;
-  }
-
-  if (trendingMovies.length > 0) {
-    newCaption += `<b>🔥 This Week's Picks:</b>\n`;
-    trendingMovies.forEach((item, idx) => {
-      newCaption += `${idx + 1}. <a href="https://t.me/${botUsername}?start=${item.data._id}">${item.data.name}</a>\n`;
-    });
-  }
+  const newCaption = buildCaption(movie.name, movie.caption, botUsername, similarMovies, trendingMovies);
 
   await ctx.replyWithVideo(movie.movieUrl, {
     caption: newCaption,
@@ -153,11 +159,28 @@ async function sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore
   const { generateSeriesKeyboard } = await import("#utilities/seriesNav.js");
   const keyboard = generateSeriesKeyboard(series._id, firstSeason.seasonNumber, firstEpisode.episodeNumber, firstSeason.episodes.length);
 
-  const interactiveKeyboard = await generateInteractiveKeyboard(ctx, series, isInWatchlist, isAdmin, isFirstAccess);
+  const interactiveKeyboard = await generateInteractiveKeyboard(ctx, series, isInWatchlist, isAdmin);
   const fullKeyboard = [...keyboard, ...interactiveKeyboard];
 
+  const targetTags = extractGenres(series.keywords);
+  let similarItems = [];
+  if (targetTags.length > 0) {
+    const regexQueries = targetTags.map(tag => ({
+      keywords: { $regex: '#' + tag, $options: 'i' }
+    }));
+    const movieMatches = await Movie.find({
+      _id: { $ne: series._id },
+      $or: regexQueries,
+    }).select('_id name');
+    similarItems = movieMatches.map((m) => ({ _id: m._id, name: m.name }));
+  }
+
+  const excludeIds = [series._id, ...similarItems.map((m) => m._id)];
+  const trendingItems = await getWeeklyTrendingItems({ limit: 2, excludeIds, days: 7 });
+  const captionText = buildCaption(series.name, series.caption, ctx.botInfo.username, similarItems, trendingItems);
+
   await ctx.replyWithVideo(firstEpisode.fileId, {
-    caption: `<b>${series.name.toUpperCase()}</b>\n\nSeason ${firstSeason.seasonNumber}, Episode ${firstEpisode.episodeNumber}\n\n<i>${series.caption || ""}</i>`,
+    caption: captionText,
     parse_mode: "HTML",
     protect_content: !isMember,
     reply_markup: { inline_keyboard: fullKeyboard },

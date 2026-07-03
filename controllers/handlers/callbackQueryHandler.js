@@ -62,7 +62,7 @@ export function handleCallbackQueries(bot) {
         const isAdmin = checkIsAdmin(ctx);
         const user = await User.findOne({ telegramId: userId.toString() });
         const isInWatchlist = user?.savedMovies?.includes(contentId);
-        const keyboard = await generateInteractiveKeyboard(ctx, content, isInWatchlist, isAdmin, true, "liked");
+        const keyboard = await generateInteractiveKeyboard(ctx, content, isInWatchlist, isAdmin, "liked");
 
         await ctx.answerCbQuery("👍 We’ll keep finding picks like this for you.");
         await ctx.telegram.editMessageReplyMarkup(chatId, messageId, null, { inline_keyboard: keyboard });
@@ -84,7 +84,7 @@ export function handleCallbackQueries(bot) {
         const isAdmin = checkIsAdmin(ctx);
         const user = await User.findOne({ telegramId: userId.toString() });
         const isInWatchlist = user?.savedMovies?.includes(contentId);
-        const keyboard = await generateInteractiveKeyboard(ctx, content, isInWatchlist, isAdmin, true, "not_me");
+        const keyboard = await generateInteractiveKeyboard(ctx, content, isInWatchlist, isAdmin, "not_me");
 
         await ctx.answerCbQuery("👎 We won’t suggest this one again.");
         await ctx.telegram.editMessageReplyMarkup(chatId, messageId, null, { inline_keyboard: keyboard });
@@ -221,18 +221,12 @@ export function handleCallbackQueries(bot) {
         await sendUpdateMessage(ctx, "Please choose an option for the description or enter a new description:", ctx.session.targetContentId, "description", ctx.session.isSeriesUpdate);
       } else if (callbackData.startsWith("leave_description_")) {
         await ctx.answerCbQuery();
-        if (ctx.session.isSeriesUpdate) {
-           // Skip direct film update for series (it's complex to update all episodes at once)
-           ctx.session.step = "update_teaser";
-           await sendUpdateMessage(ctx, "Please choose an option for the teaser or send new teaser video to update:", ctx.session.targetContentId, "teaser", true);
-        } else {
-           ctx.session.step = "update_film";
-           await sendUpdateMessage(ctx, "Please choose an option for the film or send new Film:", ctx.session.targetContentId, "film", false);
-        }
+        ctx.session.step = "keywords_input";
+        await sendUpdateMessage(ctx, "Please choose an option for the keywords or send new keywords to update:", ctx.session.targetContentId, "keywords", ctx.session.isSeriesUpdate);
       } else if (callbackData.startsWith("leave_film_")) {
         await ctx.answerCbQuery();
-        ctx.session.step = "update_teaser";
-        await sendUpdateMessage(ctx, "Please choose an option for the teaser or send new teaser video to update:", ctx.session.targetContentId, "teaser", ctx.session.isSeriesUpdate);
+        ctx.session.step = "keywords_input";
+        await sendUpdateMessage(ctx, "Please choose an option for the keywords or send new keywords to update:", ctx.session.targetContentId, "keywords", ctx.session.isSeriesUpdate);
       } else if (callbackData.startsWith("leave_teaser_")) {
         await ctx.answerCbQuery();
         ctx.session.step = "keywords_input";

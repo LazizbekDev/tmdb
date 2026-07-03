@@ -2,6 +2,7 @@ import { updateMovie, updateTeaser } from "#controllers/add_new/movie.js";
 import { processVideoData } from "#utilities/videoFormatter.js";
 import episodes from "#controllers/series/episodes.js";
 import addNewEpisode from "#controllers/series/seasons/add_new.js";
+import { sendUpdateMessage } from "#utilities/updateFilm.js";
 
 export async function handleVideoOrDocument(ctx) {
   const file = ctx.message.video || ctx.message.document;
@@ -108,10 +109,20 @@ export async function handleVideoOrDocument(ctx) {
         break;
 
       case "update_film":
-        await updateMovie(ctx, file);
+        if (ctx.session?.isSeriesUpdate) {
+          await ctx.reply("Series video updates are not supported. Please update the text fields or keywords instead.");
+          await sendUpdateMessage(ctx, "Please choose an option for the keywords or send new keywords to update:", ctx.session.targetContentId, "keywords", ctx.session.isSeriesUpdate);
+        } else {
+          await updateMovie(ctx, file);
+        }
         break;
       case "update_teaser":
-        await updateTeaser(ctx);
+        if (ctx.session?.isSeriesUpdate) {
+          await ctx.reply("Series teaser updates are not supported. Please update the text fields or keywords instead.");
+          await sendUpdateMessage(ctx, "Please choose an option for the keywords or send new keywords to update:", ctx.session.targetContentId, "keywords", ctx.session.isSeriesUpdate);
+        } else {
+          await updateTeaser(ctx);
+        }
         break;
       default:
         await ctx.reply(

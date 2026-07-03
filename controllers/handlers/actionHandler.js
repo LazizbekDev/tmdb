@@ -314,14 +314,17 @@ export function handleActionButtons(bot) {
       const interactiveKeyboard = await generateInteractiveKeyboard(ctx, series, isInWatchlist, isAdmin);
       const fullKeyboard = [...keyboard, ...interactiveKeyboard];
 
-      await ctx.editMessageMedia({
-        type: 'video',
-        media: episode.fileId,
-        caption: `<b>${series.name.toUpperCase()}</b>\n\nSeason ${seasonNum}, Episode ${episodeNum}\n\n<i>${series.caption || ""}</i>`,
-        parse_mode: 'HTML'
-      }, {
-        reply_markup: { inline_keyboard: fullKeyboard }
-      });
+      await ctx.editMessageMedia(
+        {
+          type: 'video',
+          media: episode.fileId,
+          caption: `<b>${series.name.toUpperCase()}</b>\n\nSeason ${seasonNum}, Episode ${episodeNum}\n\n<i>${series.caption || ""}</i>`,
+          parse_mode: 'HTML',
+        },
+        {
+          reply_markup: { inline_keyboard: fullKeyboard },
+        }
+      );
 
     } catch (error) {
       console.error("Error in series navigation:", error);

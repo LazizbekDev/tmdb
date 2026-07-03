@@ -137,18 +137,16 @@ export const sendJoinWarning = async (ctx) => {
   );
 };
 
-export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAdmin, isFirstUnlock = false, selectedReaction = null) => {
+export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAdmin, selectedReaction = null) => {
   const keyboard = [];
 
-  if (isFirstUnlock) {
-    const likedLabel = selectedReaction === "liked" ? "👍 Liked ✓" : "👍 Liked";
-    const notMeLabel = selectedReaction === "not_me" ? "👎 Not for me ✓" : "👎 Not for me";
+  const likedLabel = selectedReaction === "liked" ? "👍 Liked ✓" : "👍 Liked";
+  const notMeLabel = selectedReaction === "not_me" ? "👎 Not for me ✓" : "👎 Not for me";
 
-    keyboard.push([
-      { text: likedLabel, callback_data: `reaction_liked_${item._id}` },
-      { text: notMeLabel, callback_data: `reaction_not_me_${item._id}` },
-    ]);
-  }
+  keyboard.push([
+    { text: likedLabel, callback_data: `reaction_liked_${item._id}` },
+    { text: notMeLabel, callback_data: `reaction_not_me_${item._id}` },
+  ]);
 
   if (isAdmin) {
     keyboard.push([
