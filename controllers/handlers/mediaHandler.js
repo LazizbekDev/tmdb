@@ -120,7 +120,7 @@ export async function handleVideoOrDocument(ctx) {
         const seasonNumber = ctx.session.seriesUpdateSeason || "1";
 
         // ✅ Always calculate episode number from DB — never trust session for this
-        let season = series.series.find((s) => s.seasonNumber === seasonNumber);
+        const season = series.series.find((s) => s.seasonNumber === seasonNumber);
         let episodeNumber;
 
         if (!season) {
