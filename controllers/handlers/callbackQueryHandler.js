@@ -9,14 +9,33 @@ import { generateHeader } from "#controllers/list/formatList.js";
 import { handleOnboardingCallback, isOnboardingCallback, startOnboarding } from "#controllers/handlers/onboardingHandler.js";
 import { settingsText, buildSettingsKeyboard } from "#utilities/messages/settingsMessage.js";
 
+// Interactive button prefixes that should NOT be preserved (they get rebuilt fresh)
+const INTERACTIVE_PREFIXES = [
+  "reaction_liked_",
+  "reaction_not_me_",
+  "save_later_",
+  "remove_later_",
+  "delete_",
+  "update_",
+  "check_membership",
+  "settings_",
+  "request_",
+  "add_episode_",
+  "manage_episodes_",
+  "delete_episode_",
+  "series_update_done",
+];
+
 function preservePaginationRows(ctx) {
   const inlineKeyboard = ctx.callbackQuery?.message?.reply_markup?.inline_keyboard || [];
   return inlineKeyboard.filter((row = []) =>
     row.every((button) => {
-      if (!button) {return true};
-      if (button.switch_inline_query_current_chat || button.web_app) {return false;}
+      if (!button) {return true;}
+      // Remove Search / Story share rows
+      if (button.switch_inline_query_current_chat !== undefined || button.web_app) {return false;}
       const data = button.callback_data || "";
-      return !/^(reaction_liked_|reaction_not_me_|save_later_|remove_later_|delete_|update_|check_membership|settings_|request_|add_episode_|manage_episodes_|delete_episode_|series_update_done)$/.test(data);
+      // Remove any row that contains an interactive action button
+      return !INTERACTIVE_PREFIXES.some((prefix) => data.startsWith(prefix));
     })
   );
 }
@@ -104,16 +123,22 @@ export function handleCallbackQueries(bot) {
         await ctx.telegram.editMessageReplyMarkup(chatId, messageId, null, { inline_keyboard: [...preservedRows, ...keyboard] });
       } else if (callbackData.startsWith("add_episode_")) {
         const seriesId = callbackData.replace("add_episode_", "");
-        const series = await getContentById(seriesId);
-        if (!(series instanceof Series)) {
+        // Re-fetch fresh from DB to get accurate episode counts after any deletes
+        const series = await Series.findById(seriesId);
+        if (!series) {
           return ctx.answerCbQuery("Series not found.");
         }
 
         const sortedSeasons = [...series.series].sort((a, b) => parseInt(a.seasonNumber) - parseInt(b.seasonNumber));
         const lastSeason = sortedSeasons[sortedSeasons.length - 1];
         const seasonNumber = lastSeason?.seasonNumber || "1";
-        const nextEpisodeNumber = lastSeason?.episodes?.length
-          ? String(parseInt(lastSeason.episodes[lastSeason.episodes.length - 1].episodeNumber) + 1)
+
+        // Sort episodes by number to reliably get the last one
+        const sortedEpisodes = lastSeason?.episodes
+          ? [...lastSeason.episodes].sort((a, b) => parseInt(a.episodeNumber) - parseInt(b.episodeNumber))
+          : [];
+        const nextEpisodeNumber = sortedEpisodes.length > 0
+          ? String(parseInt(sortedEpisodes[sortedEpisodes.length - 1].episodeNumber) + 1)
           : "1";
 
         ctx.session.step = "series_update_add_episode";
@@ -123,7 +148,7 @@ export function handleCallbackQueries(bot) {
         ctx.session.seriesUpdateEpisodeNumber = nextEpisodeNumber;
 
         await ctx.answerCbQuery("Ready to add a new episode.");
-        await ctx.reply(`Send the video for Season ${seasonNumber}, Episode ${nextEpisodeNumber}.`);
+        await ctx.reply(`📹 Send the video for Season ${seasonNumber}, Episode ${nextEpisodeNumber}.`);
       } else if (callbackData.startsWith("manage_episodes_")) {
         const seriesId = callbackData.replace("manage_episodes_", "");
         const series = await getContentById(seriesId);
@@ -158,12 +183,18 @@ export function handleCallbackQueries(bot) {
           reply_markup: { inline_keyboard: rows },
         });
       } else if (callbackData.startsWith("delete_episode_")) {
-        const parts = callbackData.split("_");
-        const seriesId = parts[2];
-        const seasonNumber = parts[3];
-        const episodeNumber = parts[4];
-        const series = await getContentById(seriesId);
-        if (!(series instanceof Series)) {
+        // Format: delete_episode_SERIESID_SEASON_EPISODE
+        // Note: seriesId itself may contain underscores so we parse from the end
+        const suffix = callbackData.replace("delete_episode_", "");
+        const parts = suffix.split("_");
+        // Last two parts are season and episode numbers
+        const episodeNumber = parts.pop();
+        const seasonNumber = parts.pop();
+        const seriesId = parts.join("_");
+
+        // Re-fetch fresh from DB
+        const series = await Series.findById(seriesId);
+        if (!series) {
           return ctx.answerCbQuery("Series not found.");
         }
 
@@ -172,16 +203,34 @@ export function handleCallbackQueries(bot) {
           return ctx.answerCbQuery("Season not found.");
         }
 
+        // Remove the episode and re-number remaining episodes consecutively from 1
         season.episodes = season.episodes
           .filter((episode) => episode.episodeNumber !== episodeNumber)
+          .sort((a, b) => parseInt(a.episodeNumber) - parseInt(b.episodeNumber))
           .map((episode, index) => ({
-            ...episode,
+            ...episode._doc,
             episodeNumber: String(index + 1),
           }));
 
         await series.save();
-        await ctx.answerCbQuery(`Deleted Season ${seasonNumber}, Episode ${episodeNumber}.`);
-        await ctx.reply(`Episode ${episodeNumber} removed from Season ${seasonNumber}.`);
+        await ctx.answerCbQuery(`✅ Deleted Season ${seasonNumber}, Episode ${episodeNumber}.`);
+
+        // Show updated episode list
+        const remainingCount = season.episodes.length;
+        const nextNum = remainingCount > 0 ? remainingCount + 1 : 1;
+        await ctx.reply(
+          `🗑 Episode ${episodeNumber} removed from Season ${seasonNumber}.\n` +
+          `📊 Remaining episodes: ${remainingCount}\n` +
+          `➕ Next episode to add will be: Episode ${nextNum}`,
+          {
+            reply_markup: {
+              inline_keyboard: [
+                [{ text: "➕ Add Next Episode", callback_data: `add_episode_${seriesId}` }],
+                [{ text: "🗂 Manage Episodes", callback_data: `manage_episodes_${seriesId}` }],
+              ]
+            }
+          }
+        );
       } else if (callbackData === "series_update_done") {
         delete ctx.session.seriesUpdateSeason;
         delete ctx.session.seriesUpdateEpisodeNumber;
