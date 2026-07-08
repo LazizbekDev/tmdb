@@ -367,22 +367,32 @@ export function handleCallbackQueries(bot) {
 
         await sendUpdateMessage(ctx, "Please choose an option for the name or enter a new name:", contentId, "name", isSeries);
       } else if (callbackData.startsWith("leave_name_")) {
+        const contentId = callbackData.replace("leave_name_", "");
+        ctx.session.targetContentId = ctx.session.targetContentId || contentId;
         await ctx.answerCbQuery();
         ctx.session.step = "description_input";
         await sendUpdateMessage(ctx, "Please choose an option for the description or enter a new description:", ctx.session.targetContentId, "description", ctx.session.isSeriesUpdate);
       } else if (callbackData.startsWith("leave_description_")) {
+        const contentId = callbackData.replace("leave_description_", "");
+        ctx.session.targetContentId = ctx.session.targetContentId || contentId;
         await ctx.answerCbQuery();
         ctx.session.step = "keywords_input";
         await sendUpdateMessage(ctx, "Please choose an option for the keywords or send new keywords to update:", ctx.session.targetContentId, "keywords", ctx.session.isSeriesUpdate);
       } else if (callbackData.startsWith("leave_film_")) {
+        const contentId = callbackData.replace("leave_film_", "");
+        ctx.session.targetContentId = ctx.session.targetContentId || contentId;
         await ctx.answerCbQuery();
         ctx.session.step = "keywords_input";
         await sendUpdateMessage(ctx, "Please choose an option for the keywords or send new keywords to update:", ctx.session.targetContentId, "keywords", ctx.session.isSeriesUpdate);
       } else if (callbackData.startsWith("leave_teaser_")) {
+        const contentId = callbackData.replace("leave_teaser_", "");
+        ctx.session.targetContentId = ctx.session.targetContentId || contentId;
         await ctx.answerCbQuery();
         ctx.session.step = "keywords_input";
         await sendUpdateMessage(ctx, "Please choose an option for the keywords or send new keywords to update:", ctx.session.targetContentId, "keywords", ctx.session.isSeriesUpdate);
       } else if (callbackData.startsWith("leave_keywords_")) {
+        const contentId = callbackData.replace("leave_keywords_", "");
+        ctx.session.targetContentId = ctx.session.targetContentId || contentId;
         await ctx.answerCbQuery();
         delete ctx.session.step;
         await sendUpdateMessage(ctx, "Update complete! Press to save changes:", ctx.session.targetContentId, "save", ctx.session.isSeriesUpdate);

@@ -3,6 +3,9 @@ import Series from "#model/SeriesModel.js";
 
 // utils/updateUtils.js
 export async function getContentById(contentId) {
+  if (!contentId || contentId === 'undefined') {
+    throw new Error("Invalid content ID.");
+  }
   let content = await Movie.findById(contentId);
   if (!content) {
     content = await Series.findById(contentId);
