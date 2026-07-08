@@ -4,313 +4,416 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Share Story | TMDB</title>
+  <title>Watch Teaser</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
     :root {
-      --color-bg: #030014;
-      --color-blob-1: #4318FF;
-      --color-blob-2: #00E5FF;
-      --color-blob-3: #FF00A0;
-      --glass-bg: rgba(255, 255, 255, 0.02);
-      --glass-border: rgba(255, 255, 255, 0.05);
-      --text-main: #FFFFFF;
-      --text-muted: rgba(255, 255, 255, 0.5);
+      --bg: #07070f;
+      --accent: #7c3aed;
+      --accent-2: #ec4899;
+      --gold: #f59e0b;
+      --text: #ffffff;
+      --muted: rgba(255,255,255,0.45);
+      --card-bg: rgba(255,255,255,0.04);
+      --card-border: rgba(255,255,255,0.08);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      overflow-y: auto;
     }
 
-    body, html {
-      width: 100%;
-      height: 100%;
-      background-color: var(--color-bg);
-      color: var(--text-main);
-      font-family: 'Poppins', sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      position: relative;
-    }
-
-    /* === Liquid AI Aura Effect === */
-    .aura-container {
-      position: absolute;
-      width: 100vw;
-      height: 100vh;
-      overflow: hidden;
+    /* ── Animated background ── */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
       z-index: 0;
-      filter: blur(60px);
+      overflow: hidden;
+      pointer-events: none;
     }
-
-    .liquid-blob {
+    .bg-glow::before {
+      content: '';
       position: absolute;
-      border-radius: 50%;
-      opacity: 0.7;
-      mix-blend-mode: screen;
-      animation: morph 8s ease-in-out infinite, move 15s infinite alternate;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(124,58,237,0.35) 0%, transparent 70%);
+      top: -150px; left: -150px;
+      animation: driftA 14s ease-in-out infinite alternate;
+    }
+    .bg-glow::after {
+      content: '';
+      position: absolute;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(236,72,153,0.3) 0%, transparent 70%);
+      bottom: -100px; right: -100px;
+      animation: driftB 18s ease-in-out infinite alternate;
+    }
+    @keyframes driftA {
+      from { transform: translate(0,0) scale(1); }
+      to   { transform: translate(80px, 60px) scale(1.15); }
+    }
+    @keyframes driftB {
+      from { transform: translate(0,0) scale(1); }
+      to   { transform: translate(-60px, -80px) scale(1.2); }
     }
 
-    .blob-1 {
-      width: 400px; height: 400px;
-      background: var(--color-blob-1);
-      top: -10%; left: -20%;
-      animation-delay: 0s, 0s;
-    }
-
-    .blob-2 {
-      width: 350px; height: 350px;
-      background: var(--color-blob-2);
-      bottom: -10%; right: -10%;
-      animation-delay: -2s, -4s;
-      animation-direction: alternate-reverse;
-    }
-
-    .blob-3 {
-      width: 300px; height: 300px;
-      background: var(--color-blob-3);
-      top: 30%; left: 40%;
-      animation-delay: -4s, -2s;
-    }
-
-    /* Shape-shifting liquid animation */
-    @keyframes morph {
-      0% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
-      50% { border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%; }
-      100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
-    }
-
-    @keyframes move {
-      0% { transform: translate(0, 0) scale(1) rotate(0deg); }
-      50% { transform: translate(10vw, 5vh) scale(1.1) rotate(90deg); }
-      100% { transform: translate(-5vw, 15vh) scale(0.9) rotate(180deg); }
-    }
-
-    /* === Glassmorphism UI === */
-    .glass-card {
+    /* ── Layout ── */
+    .page {
       position: relative;
       z-index: 10;
-      width: 85%;
-      max-width: 340px;
-      padding: 45px 30px;
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      border-radius: 30px;
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      text-align: center;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      padding: 24px 16px 32px;
+    }
+
+    /* ── Top badge ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(124,58,237,0.18);
+      border: 1px solid rgba(124,58,237,0.4);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #c4b5fd;
+      margin-bottom: 18px;
+      animation: fadeDown 0.5s ease forwards;
       opacity: 0;
-      transform: translateY(30px);
+    }
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
 
-    @keyframes slideUp {
-      to { opacity: 1; transform: translateY(0); }
+    /* ── Movie title ── */
+    .movie-title {
+      font-size: 22px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: -0.5px;
+      line-height: 1.25;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #fff 30%, #c4b5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: fadeUp 0.6s 0.1s ease forwards;
+      opacity: 0;
+    }
+    .movie-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 24px;
+      animation: fadeUp 0.6s 0.2s ease forwards;
+      opacity: 0;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
 
-    /* === Liquid Loader === */
-    .loader-wrapper {
-      height: 70px;
+    /* ── Video player ── */
+    .player-wrap {
+      width: 100%;
+      max-width: 400px;
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+      background: #000;
+      box-shadow:
+        0 0 0 1px var(--card-border),
+        0 30px 60px rgba(0,0,0,0.7),
+        0 0 80px rgba(124,58,237,0.15);
+      animation: fadeUp 0.7s 0.25s ease forwards;
+      opacity: 0;
+      flex-shrink: 0;
+    }
+
+    .player-wrap video {
+      width: 100%;
+      display: block;
+      border-radius: 20px;
+      outline: none;
+      max-height: 62vh;
+      object-fit: cover;
+    }
+
+    /* Gradient overlay at top of video */
+    .player-wrap::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 60px;
+      background: linear-gradient(to bottom, rgba(7,7,15,0.5), transparent);
+      z-index: 2;
+      pointer-events: none;
+      border-radius: 20px 20px 0 0;
+    }
+
+    /* LIVE pill */
+    .live-pill {
+      position: absolute;
+      top: 14px; left: 14px;
+      z-index: 5;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .live-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #fff;
+      animation: blink 1.2s ease-in-out infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ── Loader (before video ready) ── */
+    #loaderState {
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 9/16;
+      max-height: 62vh;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #12101f, #1a1035);
+      border: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      animation: fadeUp 0.6s 0.2s ease forwards;
+      opacity: 0;
+    }
+    .spinner {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      border: 3px solid rgba(124,58,237,0.2);
+      border-top-color: var(--accent);
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    /* ── Action buttons ── */
+    .actions {
+      width: 100%;
+      max-width: 400px;
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeUp 0.7s 0.4s ease forwards;
+      opacity: 0;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 16px 24px;
+      border-radius: 16px;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.25s cubic-bezier(0.16,1,0.3,1);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 15px;
+      gap: 10px;
     }
 
-    .liquid-loader {
-      width: 55px;
-      height: 55px;
-      border-radius: 50%;
-      background: linear-gradient(45deg, var(--color-blob-2), var(--color-blob-3));
-      animation: spin 1.5s linear infinite, morph 3s ease-in-out infinite;
-      box-shadow: 0 0 20px rgba(0, 229, 255, 0.4);
-    }
-
-    @keyframes spin {
-      100% { transform: rotate(360deg); }
-    }
-
-    /* === Typography === */
-    .icon-wrapper {
-      font-size: 54px;
-      margin-bottom: 15px;
-      line-height: 1;
-      display: none; /* Hidden until loaded */
-      filter: drop-shadow(0 0 15px rgba(255,255,255,0.3));
-    }
-
-    h1 {
-      font-size: 24px;
-      font-weight: 600;
-      margin-bottom: 6px;
-      letter-spacing: -0.5px;
-      background: linear-gradient(to right, #fff, #b4c6fc);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    p {
-      font-size: 15px;
-      color: var(--text-muted);
-      margin-bottom: 35px;
-      font-weight: 300;
-      line-height: 1.4;
-    }
-
-    /* === Liquid Premium Button === */
-    .btn-share {
-      width: 100%;
-      padding: 18px 24px;
-      font-family: inherit;
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: 0.5px;
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #fff;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 20px;
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-      display: none;
+      box-shadow: 0 8px 24px rgba(124,58,237,0.35);
+    }
+    .btn-primary:hover  { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(124,58,237,0.45); }
+    .btn-primary:active { transform: translateY(1px); box-shadow: none; }
+
+    .btn-secondary {
+      background: var(--card-bg);
+      color: rgba(255,255,255,0.75);
+      border: 1px solid var(--card-border);
       backdrop-filter: blur(10px);
     }
+    .btn-secondary:hover  { background: rgba(255,255,255,0.08); color: #fff; border-color: rgba(255,255,255,0.15); }
+    .btn-secondary:active { transform: scale(0.98); }
 
-    .btn-share::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; width: 100%; height: 100%;
-      background: linear-gradient(120deg, var(--color-blob-1), var(--color-blob-3));
-      opacity: 0;
-      transition: opacity 0.4s ease;
-      z-index: -1;
+    /* ── Error state ── */
+    #errorState {
+      width: 100%;
+      max-width: 340px;
+      padding: 48px 32px;
+      border-radius: 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      text-align: center;
+      display: none;
     }
+    #errorState .err-icon { font-size: 48px; margin-bottom: 16px; }
+    #errorState h2 { font-size: 18px; margin-bottom: 8px; }
+    #errorState p  { font-size: 13px; color: var(--muted); }
 
-    .btn-share:hover {
-      transform: translateY(-3px);
-      border-color: transparent;
-      box-shadow: 0 15px 30px rgba(255, 0, 160, 0.3);
-    }
-
-    .btn-share:hover::before {
-      opacity: 1;
-    }
-
-    .btn-share:active {
-      transform: translateY(1px);
-    }
-
+    /* hidden helpers */
+    .hidden { display: none !important; }
   </style>
 </head>
 
 <body>
-  <div class="aura-container">
-    <div class="liquid-blob blob-1"></div>
-    <div class="liquid-blob blob-2"></div>
-    <div class="liquid-blob blob-3"></div>
-  </div>
+  <div class="bg-glow"></div>
 
-  <main class="glass-card">
-    <div class="loader-wrapper" id="loaderContainer">
-      <div class="liquid-loader"></div>
+  <div class="page">
+    <div class="badge" id="badge">🎬 &nbsp;EXCLUSIVE TEASER</div>
+    <h1 class="movie-title" id="movieTitle">Loading...</h1>
+    <p class="movie-subtitle" id="movieSubtitle">Watch the official teaser</p>
+
+    <!-- Loader (shown before video) -->
+    <div id="loaderState">
+      <div class="spinner"></div>
+      <span class="loader-text">Loading teaser…</span>
     </div>
-    
-    <div class="icon-wrapper" id="statusIcon">🎬</div>
 
-    <h1 id="title">Preparing Asset</h1>
-    <p id="subtitle">Generating your cinematic story...</p>
+    <!-- Video player (hidden until ready) -->
+    <div class="player-wrap hidden" id="playerWrap">
+      <div class="live-pill">
+        <span class="live-dot"></span>
+        TEASER
+      </div>
+      <video
+        id="teaser"
+        controls
+        autoplay
+        playsinline
+        preload="auto"
+      ></video>
+    </div>
 
-    <button class="btn-share" id="shareBtn">
-      Share to Story
-    </button>
-  </main>
+    <!-- Error state -->
+    <div id="errorState">
+      <div class="err-icon">⚠️</div>
+      <h2 id="errorTitle">Oops!</h2>
+      <p id="errorMsg">Teaser not available right now.</p>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="actions hidden" id="actions">
+      <button class="btn btn-primary" id="shareBtn">
+        📤 &nbsp;Share Teaser to Story
+      </button>
+      <button class="btn btn-secondary" id="closeBtn">
+        ✕ &nbsp;Close
+      </button>
+    </div>
+  </div>
 
   <script>
     const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
-    tg.setHeaderColor('#030014');
-    tg.setBackgroundColor('#030014');
+    tg.setHeaderColor('#07070f');
+    tg.setBackgroundColor('#07070f');
 
-    const elements = {
-      loader: document.getElementById('loaderContainer'),
-      icon: document.getElementById('statusIcon'),
-      title: document.getElementById('title'),
-      subtitle: document.getElementById('subtitle'),
-      shareBtn: document.getElementById('shareBtn')
-    };
+    const $ = (id) => document.getElementById(id);
 
     const parseParams = () => {
       try {
-        const urlParams = new URLSearchParams(window.location.search);
+        const p = new URLSearchParams(window.location.search);
         return {
-          videoUrl: urlParams.get('video'),
-          movieName: urlParams.get('name') ? decodeURIComponent(urlParams.get('name')) : 'Movie'
+          videoUrl:  p.get('video')  ? decodeURIComponent(p.get('video'))  : null,
+          movieName: p.get('name')   ? decodeURIComponent(p.get('name'))   : 'Movie',
+          movieId:   p.get('movie_id') || '',
+          botUser:   p.get('bot_username') || ''
         };
-      } catch (e) {
-        return { videoUrl: null, movieName: 'Movie' };
-      }
+      } catch { return { videoUrl: null, movieName: 'Movie', movieId: '', botUser: '' }; }
+    };
+
+    const showError = (title = 'Unavailable', msg = 'Teaser link is invalid or missing.') => {
+      $('loaderState').classList.add('hidden');
+      $('playerWrap').classList.add('hidden');
+      $('errorState').style.display = 'block';
+      $('errorTitle').textContent = title;
+      $('errorMsg').textContent = msg;
     };
 
     const init = () => {
-      const { videoUrl, movieName } = parseParams();
+      const { videoUrl, movieName, movieId, botUser } = parseParams();
+
+      // Update title
+      $('movieTitle').textContent = movieName;
+      $('movieSubtitle').textContent = 'Watch the official teaser';
 
       if (!videoUrl) {
-        showErrorState();
+        showError('No Teaser Found', 'This content does not have a teaser yet.');
         return;
       }
 
-      setTimeout(() => {
-        showReadyState(movieName);
-        setTimeout(() => elements.shareBtn.click(), 500);
-      }, 1200);
+      const video = $('teaser');
+      video.src = videoUrl;
 
-      elements.shareBtn.addEventListener('click', () => {
+      // When video can play — show player
+      video.addEventListener('canplay', () => {
+        $('loaderState').classList.add('hidden');
+        $('playerWrap').classList.remove('hidden');
+        $('actions').classList.remove('hidden');
+      }, { once: true });
+
+      // On error
+      video.addEventListener('error', () => {
+        showError('Playback Error', 'Could not load the teaser. Try again later.');
+      });
+
+      // ── Share to Story button (optional) ──
+      $('shareBtn').addEventListener('click', () => {
         if (tg.shareToStory) {
           try {
-            tg.shareToStory(videoUrl, { text: `🔥 Now Watching: ${movieName}` });
-          } catch (error) {
-            console.error("Story API Error:", error);
+            tg.shareToStory(videoUrl, {
+              text: `🎬 ${movieName} — watch it on @${botUser}!`
+            });
+          } catch (err) {
+            console.error('Story share error:', err);
           }
         } else {
-          showErrorState("Update Required", "Your Telegram app does not support Stories API.");
+          // Fallback: copy link or just close
+          showError('Update Required', 'Your Telegram app does not support Stories. Please update and try again.');
         }
       });
-    };
 
-    const showReadyState = (movieName) => {
-      elements.loader.style.display = 'none';
-      elements.icon.style.display = 'block';
-      elements.title.textContent = 'Ready to Share!';
-      elements.subtitle.textContent = movieName;
-      elements.shareBtn.style.display = 'block';
-    };
-
-    const showErrorState = (
-      titleText = "Action Failed", 
-      subText = "Media link is invalid or missing."
-    ) => {
-      elements.loader.style.display = 'none';
-      elements.icon.style.display = 'block';
-      elements.icon.textContent = '⚠️';
-      elements.title.textContent = titleText;
-      elements.subtitle.textContent = subText;
+      // ── Close button ──
+      $('closeBtn').addEventListener('click', () => {
+        tg.close();
+      });
     };
 
     init();
   </script>
 </body>
-
 </html>

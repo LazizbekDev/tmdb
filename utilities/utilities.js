@@ -153,15 +153,6 @@ export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAd
       { text: "Delete 🗑", callback_data: `delete_${item._id}` },
       { text: "Update ✏️", callback_data: `update_${item._id}` },
     ]);
-
-    // If item is a Series, show episode management buttons
-    const isSeries = Array.isArray(item.series);
-    if (isSeries) {
-      keyboard.push([
-        { text: "➕ Add Episode", callback_data: `add_episode_${item._id}` },
-        { text: "🗂 Manage Episodes", callback_data: `manage_episodes_${item._id}` },
-      ]);
-    }
   }
 
   // Watchlist toggle
@@ -194,10 +185,9 @@ export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAd
     const encodedVideo = encodeURIComponent(videoUrl);
     const encodedName = encodeURIComponent(item.name || "Kino");
 
-    // video parametrini hash orqali yuboring
     keyboard.push([
       {
-        text: "✨ Share to Story",
+        text: "🎥 Watch Teaser",
         web_app: {
           url: `${MINI_APP_URL}?video=${encodedVideo}&name=${encodedName}&movie_id=${item._id}&bot_username=${process.env.BOT_USERNAME || 'kasimkhujaevabot'}`
         }
