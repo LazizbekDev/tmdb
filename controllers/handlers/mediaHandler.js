@@ -110,33 +110,73 @@ export async function handleVideoOrDocument(ctx) {
           break;
         }
 
-        const series = await import("#model/SeriesModel.js").then((m) => m.default.findById(ctx.session.targetContentId));
+        const SeriesModel = await import("#model/SeriesModel.js").then((m) => m.default);
+        const series = await SeriesModel.findById(ctx.session.targetContentId);
         if (!series) {
           await ctx.reply("Series not found. Please try again.");
           break;
         }
 
         const seasonNumber = ctx.session.seriesUpdateSeason || "1";
-        const episodeNumber = ctx.session.seriesUpdateEpisodeNumber || "1";
 
-        const season = series.series.find((s) => s.seasonNumber === seasonNumber);
+        // ✅ Always calculate episode number from DB — never trust session for this
+        let season = series.series.find((s) => s.seasonNumber === seasonNumber);
+        let episodeNumber;
+
         if (!season) {
+          // Season doesn't exist yet — this will be episode 1
+          episodeNumber = "1";
           series.series.push({
             seasonNumber,
             episodes: [{ episodeNumber, fileId: file.file_id }],
           });
         } else {
+          // Sort existing episodes and take last number + 1
+          const sortedEps = [...season.episodes].sort(
+            (a, b) => parseInt(a.episodeNumber) - parseInt(b.episodeNumber)
+          );
+          episodeNumber =
+            sortedEps.length > 0
+              ? String(parseInt(sortedEps[sortedEps.length - 1].episodeNumber) + 1)
+              : "1";
+
+          // Duplicate guard: don't save if same episode number already exists
+          const alreadyExists = season.episodes.some(
+            (e) => e.episodeNumber === episodeNumber
+          );
+          if (alreadyExists) {
+            await ctx.reply(
+              `⚠️ Episode ${episodeNumber} already exists in Season ${seasonNumber}. Send a different episode or press Done.`,
+              {
+                reply_markup: {
+                  inline_keyboard: [[{ text: "✅ Done", callback_data: "series_update_done" }]],
+                },
+              }
+            );
+            break;
+          }
+
           season.episodes.push({ episodeNumber, fileId: file.file_id });
         }
 
         await series.save();
-        ctx.session.seriesUpdateEpisodeNumber = String(parseInt(episodeNumber, 10) + 1);
 
-        await ctx.reply(`Episode ${episodeNumber} added to Season ${seasonNumber}. Send the next episode or press Done.`, {
-          reply_markup: {
-            inline_keyboard: [[{ text: "✅ Done", callback_data: "series_update_done" }]],
-          },
-        });
+        // Update session so it's always in sync with DB
+        const savedSeason = series.series.find((s) => s.seasonNumber === seasonNumber);
+        const sortedAfterSave = [...savedSeason.episodes].sort(
+          (a, b) => parseInt(a.episodeNumber) - parseInt(b.episodeNumber)
+        );
+        const nextEp = String(parseInt(sortedAfterSave[sortedAfterSave.length - 1].episodeNumber) + 1);
+        ctx.session.seriesUpdateEpisodeNumber = nextEp;
+
+        await ctx.reply(
+          `✅ Episode ${episodeNumber} added to Season ${seasonNumber}.\n📹 Send Episode ${nextEp} or press Done.`,
+          {
+            reply_markup: {
+              inline_keyboard: [[{ text: "✅ Done", callback_data: "series_update_done" }]],
+            },
+          }
+        );
         break;
       }
 
