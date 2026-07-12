@@ -13,12 +13,14 @@ export default async function saveSeries(ctx) {
       ? seriesData.keywords.map((k) => cleanText(k))
       : (seriesData.keywords || "").split(",").map((k) => cleanText(k)),
     teaser: seriesData.teaser,
-    series: [
-      {
-        seasonNumber: seriesData.seasonNumber,
-        episodes: seriesData.episodes,
-      },
-    ],
+    series: seriesData.seasons && seriesData.seasons.length > 0 
+      ? seriesData.seasons 
+      : [
+          {
+            seasonNumber: seriesData.seasonNumber || "1",
+            episodes: seriesData.episodes || [],
+          },
+        ],
   });
 
   await newSeries.save();

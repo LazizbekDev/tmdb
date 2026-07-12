@@ -158,7 +158,7 @@ async function sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore
   const firstEpisode = sortedEpisodes[0];
 
   const { generateSeriesKeyboard } = await import("#utilities/seriesNav.js");
-  const keyboard = generateSeriesKeyboard(series._id, firstSeason.seasonNumber, firstEpisode.episodeNumber, firstSeason.episodes.length);
+  const keyboard = generateSeriesKeyboard(series, firstSeason.seasonNumber, firstEpisode.episodeNumber);
 
   const interactiveKeyboard = await generateInteractiveKeyboard(ctx, series, isInWatchlist, isAdmin);
   const fullKeyboard = [...keyboard, ...interactiveKeyboard];

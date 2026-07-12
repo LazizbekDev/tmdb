@@ -2,26 +2,34 @@ export default async function episodes(ctx, file) {
     if (!ctx.session.seriesData) {
         ctx.session.seriesData = {};
     }
-    // Ensure episodes array exists in session, initialize if not
-    if (!ctx.session.seriesData.episodes) {
-        ctx.session.seriesData.episodes = [];
-        ctx.session.seriesData.episodeNumber = 1; // Start with episode 1
+    
+    if (ctx.session.seriesData.currentSeasonIndex === undefined) {
+        ctx.session.seriesData.currentSeasonIndex = 0;
+        ctx.session.seriesData.currentEpisodeNumber = 1;
+        ctx.session.seriesData.seasons = [{
+            seasonNumber: "1",
+            episodes: []
+        }];
     }
 
-    const { episodeNumber } = ctx.session.seriesData;
+    const { currentSeasonIndex, currentEpisodeNumber } = ctx.session.seriesData;
+    const currentSeason = ctx.session.seriesData.seasons[currentSeasonIndex];
 
-    // Add the episode to the user's episode list
-    ctx.session.seriesData.episodes.push({
-        episodeNumber, // Track episode number
-        fileId: file.file_id, // Store the fileId
+    // Add the episode to the current season
+    currentSeason.episodes.push({
+        episodeNumber: String(currentEpisodeNumber),
+        fileId: file.file_id,
     });
 
     // Increment episode number for the next upload
-    ctx.session.seriesData.episodeNumber += 1;
+    ctx.session.seriesData.currentEpisodeNumber += 1;
 
-    await ctx.reply(`Episode ${episodeNumber} added! Send the next episode or press the Done button.`, {
+    await ctx.reply(`Season ${currentSeason.seasonNumber}, Episode ${currentEpisodeNumber} added! Send the next episode, move to the Next Season, or press Done.`, {
         reply_markup: {
-            inline_keyboard: [[{ text: "✅ Done", callback_data: "done_series" }]]
+            inline_keyboard: [
+                [{ text: "➕ Next Season", callback_data: "next_season_add" }],
+                [{ text: "✅ Done", callback_data: "done_series" }]
+            ]
         }
     });
 }

@@ -86,20 +86,21 @@ export async function handleVideoOrDocument(ctx) {
       case "ai_series_teaser":
         if (!ctx.session.seriesData) {ctx.session.seriesData = {};}
         ctx.session.seriesData.teaser = file.file_id;
-        ctx.session.step = "ai_series_episodes";
-        await ctx.reply("Teaser received. Please send the video for Episode 1.");
+        ctx.session.step = "series_episodes";
+        await ctx.reply("Teaser received. Please send the video for Season 1, Episode 1.");
         break;
       
       // --- Manual Series Flow ---
       case "manual_series_teaser":
         if (!ctx.session.seriesData) {ctx.session.seriesData = {};}
         ctx.session.seriesData.teaser = file.file_id;
-        ctx.session.step = "manual_series_episodes";
-        await ctx.reply("Teaser received. Please send the video for Episode 1.");
+        ctx.session.step = "series_episodes";
+        await ctx.reply("Teaser received. Please send the video for Season 1, Episode 1.");
         break;
 
       case "ai_series_episodes":
       case "manual_series_episodes":
+      case "series_episodes":
       case "awaitingSeriesFiles":
         await episodes(ctx, file);
         break;

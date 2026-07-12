@@ -73,16 +73,28 @@ export function handleActionButtons(bot) {
     import("#controllers/add_new/movieSave.js").then(m => m.saveManualMovie(ctx));
   });
 
-  bot.action("skip_teaser_series", async (ctx) => {
-    await ctx.answerCbQuery("Teaser skipped.");
-    await ctx.editMessageText("Teaser skipped. Please send the video for Episode 1.");
-    ctx.session.step = "ai_series_episodes";
-  });
+
 
   bot.action("done_series", async (ctx) => {
     await ctx.answerCbQuery("Series episodes done.");
     await ctx.editMessageText("Saving series...");
     import("#controllers/series/saveSeries.js").then(m => m.default(ctx, ctx.session, ctx.from.id));
+  });
+
+  bot.action("next_season_add", async (ctx) => {
+    await ctx.answerCbQuery("Next season.");
+    if (ctx.session.seriesData) {
+      ctx.session.seriesData.currentSeasonIndex += 1;
+      ctx.session.seriesData.currentEpisodeNumber = 1;
+      const nextSeasonNum = ctx.session.seriesData.currentSeasonIndex + 1;
+      
+      ctx.session.seriesData.seasons.push({
+        seasonNumber: String(nextSeasonNum),
+        episodes: []
+      });
+      
+      await ctx.editMessageText(`Ready for Season ${nextSeasonNum}. Please send the video for Season ${nextSeasonNum}, Episode 1.`);
+    }
   });
 
 
@@ -304,7 +316,7 @@ export function handleActionButtons(bot) {
       await ctx.answerCbQuery(`Season ${seasonNum}, Episode ${episodeNum}`);
 
       const { generateSeriesKeyboard } = await import("#utilities/seriesNav.js");
-      const keyboard = generateSeriesKeyboard(series._id, seasonNum, episodeNum, season.episodes.length);
+      const keyboard = generateSeriesKeyboard(series, seasonNum, episodeNum);
       
       const userId = ctx.from.id;
       const isAdmin = userId === parseInt(process.env.ADMIN_ID) || ctx.from.username?.toLowerCase() === process.env.ADMIN?.toLowerCase();

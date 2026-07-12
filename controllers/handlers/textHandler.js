@@ -143,35 +143,21 @@ export async function handleTextInput(ctx, bot) {
         ctx.session.seriesData.name = aiSeriesInfo.name;
         ctx.session.seriesData.caption = aiSeriesInfo.caption;
         ctx.session.seriesData.keywords = aiSeriesInfo.keywords;
-        ctx.session.step = "ai_series_season";
-        await ctx.reply(`AI generated details:\n\nName: ${aiSeriesInfo.name}\nCaption: ${aiSeriesInfo.caption}\nKeywords: ${aiSeriesInfo.keywords.join(", ")}\n\nPlease send the season number (e.g. 1).`, {
-          reply_markup: { inline_keyboard: [[{ text: "❌ Cancel", callback_data: "cancel_add" }]] }
-        });
-        break;
-      }
-      case "ai_series_season":
-        ctx.session.seriesData.seasonNumber = parseInt(messageText);
         ctx.session.step = "ai_series_teaser";
-        await ctx.reply("Season number received. Please send the teaser video.", {
+        await ctx.reply(`AI generated details:\n\nName: ${aiSeriesInfo.name}\nCaption: ${aiSeriesInfo.caption}\nKeywords: ${aiSeriesInfo.keywords.join(", ")}\n\nPlease send the teaser video.`, {
           reply_markup: {
-            inline_keyboard: [[{ text: "⏭ Skip Teaser", callback_data: "skip_teaser_series" }], [{ text: "❌ Cancel", callback_data: "cancel_add" }]]
+            inline_keyboard: [[{ text: "❌ Cancel", callback_data: "cancel_add" }]]
           }
         });
         break;
+      }
 
       // --- Manual Series Flow ---
       case "manual_series_name":
         if (!ctx.session.seriesData) {ctx.session.seriesData = {};}
         ctx.session.seriesData.name = messageText;
-        ctx.session.step = "manual_series_season";
-        await ctx.reply("Name received. Please send the season number (e.g. 1).", {
-          reply_markup: { inline_keyboard: [[{ text: "❌ Cancel", callback_data: "cancel_add" }]] }
-        });
-        break;
-      case "manual_series_season":
-        ctx.session.seriesData.seasonNumber = parseInt(messageText);
         ctx.session.step = "manual_series_caption";
-        await ctx.reply("Season number received. Please send the description/caption.", {
+        await ctx.reply("Name received. Please send the description/caption.", {
           reply_markup: { inline_keyboard: [[{ text: "❌ Cancel", callback_data: "cancel_add" }]] }
         });
         break;
@@ -187,7 +173,7 @@ export async function handleTextInput(ctx, bot) {
         ctx.session.step = "manual_series_teaser";
         await ctx.reply("Keywords received. Please send the teaser video.", {
           reply_markup: {
-            inline_keyboard: [[{ text: "⏭ Skip Teaser", callback_data: "skip_teaser_series" }], [{ text: "❌ Cancel", callback_data: "cancel_add" }]]
+            inline_keyboard: [[{ text: "❌ Cancel", callback_data: "cancel_add" }]]
           }
         });
         break;
