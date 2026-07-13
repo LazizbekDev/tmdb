@@ -1,14 +1,13 @@
-import mongoose from "mongoose";
 import Movie from "#model/MovieModel.js";
 import Series from "#model/SeriesModel.js";
 import { adminNotifier } from "#utilities/admin_notifier.js";
 import { suggestMovie } from "#controllers/suggestion.js";
 import { generateHeader } from "#controllers/list/formatList.js";
 import User from "#model/User.js";
-import AccessLog from "#model/AccessLog.js";
-import { handlePagination } from "#utilities/utilities.js";
+import { handlePagination, checkIsAdmin } from "#utilities/utilities.js";
 import { getTrendingContent } from "#utilities/trending.js";
 import { settingsText, buildSettingsKeyboard } from "#utilities/messages/settingsMessage.js";
+import { buildStatsReport, formatStatsMessage } from "#utilities/stats/index.js";
 
 export function handleCommands(bot) {
   bot.command("trending", async (ctx) => {
@@ -120,46 +119,28 @@ export function handleCommands(bot) {
 
   bot.command("stat", async (ctx) => {
     try {
-      if (ctx.from.id !== parseInt(process.env.ADMIN_ID)) {
+      if (!checkIsAdmin(ctx)) {
         return ctx.reply("Sizda bu amalni bajarish uchun ruxsat yo‘q.");
       }
 
-      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      const objectId = mongoose.Types.ObjectId.createFromTime(Math.floor(sevenDaysAgo.getTime() / 1000));
-      const query = { _id: { $gte: objectId } };
-      const logQuery = { createdAt: { $gte: sevenDaysAgo } };
+      await ctx.sendChatAction("typing");
 
-      const [newUsers, newMovies, newSeries, totalUsers, totalMovies, totalSeries, reqMovies, reqSeries] = await Promise.all([
-        User.countDocuments(query),
-        Movie.countDocuments(query),
-        Series.countDocuments(query),
-        User.countDocuments(),
-        Movie.countDocuments(),
-        Series.countDocuments(),
-        AccessLog.countDocuments({ ...logQuery, contentType: "Movie" }),
-        AccessLog.countDocuments({ ...logQuery, contentType: "Series" }),
-      ]);
+      const stats = await buildStatsReport();
+      const message = formatStatsMessage(stats);
 
-      const message = `
-📊 <b>Haftalik Statistika (Oxirgi 7 kun)</b>
+      // Telegram hard limit is 4096; split only if needed
+      if (message.length <= 4000) {
+        await ctx.reply(message, { parse_mode: "HTML" });
+        return;
+      }
 
-👤 <b>Yangi foydalanuvchilar:</b> +${newUsers}
-🎞 <b>Yangi filmlar (DB):</b> +${newMovies}
-📺 <b>Yangi seriallar (DB):</b> +${newSeries}
-
-🎯 <b>Haftalik Filmlar olinishi:</b> ${reqMovies} ta so'rov
-🎯 <b>Haftalik Seriallar olinishi:</b> ${reqSeries} ta so'rov
-
-=================
-📈 <b>Umumiy ko'rsatkichlar:</b>
-Jami foydalanuvchilar: ${totalUsers}
-Jami filmlar: ${totalMovies}
-Jami seriallar: ${totalSeries}
-`;
-      await ctx.reply(message, { parse_mode: "HTML" });
+      const mid = message.lastIndexOf("\n\n", 3900);
+      const splitAt = mid > 0 ? mid : 3900;
+      await ctx.reply(message.slice(0, splitAt), { parse_mode: "HTML" });
+      await ctx.reply(message.slice(splitAt).trim(), { parse_mode: "HTML" });
     } catch (error) {
       console.error("Error in /stat command:", error);
-      await ctx.reply("An error occurred while fetching stats.");
+      await ctx.reply("Statistikani olishda xatolik yuz berdi.");
       await adminNotifier(bot, error, ctx, "Stat command error");
     }
   });
