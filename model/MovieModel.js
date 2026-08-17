@@ -14,6 +14,10 @@ const movieSchema = new mongoose.Schema({
   views: { type: Number, default: 0 },
   movieUrl: { type: String },
   accessedBy: { type: [String], default: []},
+  prevMovie: { type: mongoose.Schema.Types.ObjectId, ref: "Movie", default: null },
+  nextMovie: { type: mongoose.Schema.Types.ObjectId, ref: "Movie", default: null },
+  channelPublishAt: { type: Date, default: null },
+  channelPostedAt: { type: Date, default: null },
   aiReaction: {
     intro: { type: String },
     body: { type: String },
@@ -25,6 +29,7 @@ const movieSchema = new mongoose.Schema({
 });
 
 movieSchema.index({ name: "text", keywords: "text" }); // Text search uchun
+movieSchema.index({ channelPostedAt: 1, channelPublishAt: 1 });
 // Pre-save hook bilan tozalash
 movieSchema.pre("save", function (next) {
   this.cleanedName = cleanText(this.name);

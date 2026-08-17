@@ -62,6 +62,12 @@ export function getUpdateKeyboard(contentId, step, isSeries = false) {
     rows.push([
       { text: isSeries ? "Save series" : "Save film", callback_data: `save_${contentId}` },
     ]);
+    if (!isSeries) {
+      rows.push([
+        { text: "Link sequel", callback_data: `link_ask_${contentId}` },
+        { text: "Unlink", callback_data: `unlink_movie_${contentId}` },
+      ]);
+    }
   }
 
   if (isSeries) {

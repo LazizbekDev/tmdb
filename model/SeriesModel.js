@@ -27,6 +27,8 @@ const SeriesSchema = new mongoose.Schema({
     type: [String],
     default: [],
   },
+  channelPublishAt: { type: Date, default: null },
+  channelPostedAt: { type: Date, default: null },
   aiReaction: {
     intro: { type: String },
     body: { type: String },
@@ -36,6 +38,8 @@ const SeriesSchema = new mongoose.Schema({
     generatedAt: { type: Date },
   },
 });
+
+SeriesSchema.index({ channelPostedAt: 1, channelPublishAt: 1 });
 
 // Pre-save hook bilan tozalash
 SeriesSchema.pre("save", function (next) {

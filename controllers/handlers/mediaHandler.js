@@ -78,8 +78,10 @@ export async function handleVideoOrDocument(ctx) {
         break;
       case "manual_movie_teaser":
         ctx.session.movieData.teaser = file.file_id;
-        await ctx.reply("Teaser received. Saving movie...");
-        import("#controllers/add_new/movieSave.js").then(m => m.saveManualMovie(ctx));
+        {
+          const { askChannelSchedule } = await import("#utilities/channelSchedule.js");
+          await askChannelSchedule(ctx, "manual_movie");
+        }
         break;
 
       // --- AI Series Flow ---

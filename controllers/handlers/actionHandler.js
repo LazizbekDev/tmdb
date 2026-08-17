@@ -5,7 +5,7 @@ import { adminNotifier } from "#utilities/admin_notifier.js";
 import { checkUserMembership } from "#controllers/start.js";
 import add from "#controllers/add_new/main.js";
 import caption from "#utilities/caption.js";
-import { handlePagination, generateInteractiveKeyboard } from "#utilities/utilities.js";
+import { handlePagination, generateInteractiveKeyboard, sendJoinWarning, checkIsAdmin } from "#utilities/utilities.js";
 
 export function handleActionButtons(bot) {
   bot.action("add", add);
@@ -55,6 +55,8 @@ export function handleActionButtons(bot) {
     delete ctx.session.step;
     delete ctx.session.movieData;
     delete ctx.session.seriesData;
+    delete ctx.session.pendingSaveType;
+    delete ctx.session.linkMovieId;
     await ctx.editMessageText("❌ Action cancelled successfully.");
   });
 
@@ -67,18 +69,16 @@ export function handleActionButtons(bot) {
 
   bot.action("skip_teaser_manual_movie", async (ctx) => {
     await ctx.answerCbQuery("Teaser skipped.");
-    await ctx.editMessageText("Teaser skipped. Saving movie...");
-    // Will implement save logic here or defer to textHandler
-    // We will call a function to save the manual movie here
-    import("#controllers/add_new/movieSave.js").then(m => m.saveManualMovie(ctx));
+    const { askChannelSchedule } = await import("#utilities/channelSchedule.js");
+    await askChannelSchedule(ctx, "manual_movie");
   });
 
 
 
   bot.action("done_series", async (ctx) => {
     await ctx.answerCbQuery("Series episodes done.");
-    await ctx.editMessageText("Saving series...");
-    import("#controllers/series/saveSeries.js").then(m => m.default(ctx, ctx.session, ctx.from.id));
+    const { askChannelSchedule } = await import("#utilities/channelSchedule.js");
+    await askChannelSchedule(ctx, "series");
   });
 
   bot.action("next_season_add", async (ctx) => {
@@ -297,6 +297,147 @@ export function handleActionButtons(bot) {
     }
   });
 
+  bot.action(/^schedule_(now|tomorrow|custom)$/, async (ctx) => {
+    const { handleScheduleCallback } = await import("#utilities/channelSchedule.js");
+    await handleScheduleCallback(ctx, ctx.match[0]);
+  });
+
+  bot.action("link_skip", async (ctx) => {
+    delete ctx.session.step;
+    delete ctx.session.linkMovieId;
+    await ctx.answerCbQuery("Bog‘lash o‘tkazib yuborildi.");
+    try {
+      await ctx.editMessageReplyMarkup({ inline_keyboard: [] });
+    } catch {
+      // ignore
+    }
+  });
+
+  bot.action(/^link_ask_([a-f0-9]{24})$/, async (ctx) => {
+    if (!checkIsAdmin(ctx)) {
+      return ctx.answerCbQuery("Ruxsat yo‘q.", { show_alert: true });
+    }
+    ctx.session.step = "link_movie_search";
+    ctx.session.linkMovieId = ctx.match[1];
+    await ctx.answerCbQuery();
+    await ctx.reply("Oldingi qism nomini yozing (masalan: Spider-Man).");
+  });
+
+  bot.action(/^link_to_([a-f0-9]{24})_([a-f0-9]{24})$/, async (ctx) => {
+    if (!checkIsAdmin(ctx)) {
+      return ctx.answerCbQuery("Ruxsat yo‘q.", { show_alert: true });
+    }
+    const currentId = ctx.match[1];
+    const targetId = ctx.match[2];
+    try {
+      const { linkMovies } = await import("#utilities/movieLinks.js");
+      const { prev, next } = await linkMovies(targetId, currentId);
+      delete ctx.session.step;
+      delete ctx.session.linkMovieId;
+      await ctx.answerCbQuery("Bog‘landi.");
+      await ctx.editMessageText(
+        `🔗 <b>${prev.name}</b> → <b>${next.name}</b>\n\nUser keyingi/oldingi qismga o‘ta oladi.`,
+        { parse_mode: "HTML" }
+      );
+    } catch (error) {
+      console.error("Error linking movies:", error);
+      await ctx.answerCbQuery(error.message || "Bog‘lashda xato.", { show_alert: true });
+    }
+  });
+
+  bot.action(/^unlink_movie_([a-f0-9]{24})$/, async (ctx) => {
+    if (!checkIsAdmin(ctx)) {
+      return ctx.answerCbQuery("Ruxsat yo‘q.", { show_alert: true });
+    }
+    try {
+      const { unlinkMovie } = await import("#utilities/movieLinks.js");
+      const movie = await unlinkMovie(ctx.match[1]);
+      await ctx.answerCbQuery("Bog‘lanish uzildi.");
+      await ctx.reply(movie ? `Unlinked: <b>${movie.name}</b>` : "Movie not found.", { parse_mode: "HTML" });
+    } catch (error) {
+      console.error("Error unlinking movie:", error);
+      await ctx.answerCbQuery("Uzishda xato.", { show_alert: true });
+    }
+  });
+
+  bot.action(/^mlink_([a-f0-9]{24})$/, async (ctx) => {
+    try {
+      const movieId = ctx.match[1];
+      const movie = await Movie.findById(movieId);
+      if (!movie) {
+        return ctx.answerCbQuery("Film topilmadi.", { show_alert: true });
+      }
+
+      const userId = ctx.from.id;
+      const userIdStr = userId.toString();
+      const limit = parseInt(process.env.LIMIT) || 2;
+      const isAdmin = checkIsAdmin(ctx);
+      const isMember = await checkUserMembership(userId);
+
+      let user = await User.findOne({ telegramId: userId });
+      if (!user) {
+        user = new User({
+          telegramId: userId,
+          firstName: ctx.from.first_name,
+          username: ctx.from.username || "",
+          accessCount: 0,
+        });
+        await user.save();
+      }
+
+      const hasAccessedBefore = movie.accessedBy?.includes(userIdStr);
+      if (!isMember && user.accessCount >= limit && !hasAccessedBefore) {
+        await ctx.answerCbQuery("Kanalga obuna bo‘ling.", { show_alert: true });
+        return ctx.reply(
+          `🎭 <b>Membership Required</b>\n\nYou've reached your free limit. Join the channel to unlock the next movie.`,
+          {
+            parse_mode: "HTML",
+            reply_markup: {
+              inline_keyboard: [
+                [{ text: "📢 Join Official Channel", url: `https://t.me/${process.env.CHANNEL_USERNAME}` }],
+                [{ text: "✅ I have joined", callback_data: "check_membership" }],
+              ],
+            },
+          }
+        );
+      }
+
+      const { recordMovieAccess } = await import("#utilities/movieAccess.js");
+      const isFirstAccess = await recordMovieAccess({
+        content: movie,
+        user,
+        from: ctx.from,
+        ctx,
+        contentType: "Movie",
+      });
+
+      await ctx.answerCbQuery(movie.name);
+
+      const isInWatchlist = user.savedMovies?.includes(movie._id.toString());
+      const keyboard = await generateInteractiveKeyboard(ctx, movie, isInWatchlist, isAdmin);
+
+      await ctx.editMessageMedia(
+        {
+          type: "video",
+          media: movie.movieUrl,
+          caption: `🎬 <b>${movie.name.toUpperCase()}</b>\n\n<i>${movie.caption || ""}</i>`,
+          parse_mode: "HTML",
+        },
+        {
+          reply_markup: { inline_keyboard: keyboard },
+        }
+      );
+
+      if (!isMember && isFirstAccess) {
+        user.accessCount++;
+        await user.save();
+        return sendJoinWarning(ctx);
+      }
+    } catch (error) {
+      console.error("Error in movie link navigation:", error);
+      await ctx.answerCbQuery("Filmni ochishda xato.");
+    }
+  });
 
   bot.action(/ser_(.+)_(.+)_(.+)/, async (ctx) => {
     try {

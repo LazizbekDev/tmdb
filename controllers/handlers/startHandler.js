@@ -8,6 +8,7 @@ import { notifyAdminContentAccessed } from "#utilities/admin_notifier.js";
 import { sendJoinWarning, generateInteractiveKeyboard, extractGenres } from "#utilities/utilities.js";
 import { getOrCreateReaction, reactToMessage } from "#utilities/aiReaction.js";
 import { getWeeklyTrendingItems } from "#utilities/trending.js";
+import { recordMovieAccess } from "#utilities/movieAccess.js";
 
 async function sendUnlockMoment(ctx, content, user, isFirstAccess) {
   if (!isFirstAccess) {
@@ -49,21 +50,15 @@ function buildCaption(name, baseCaption, botUsername, similarItems, trendingItem
 }
 
 async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, isAdmin) {
-  const userId = ctx.message.from.id;
-  const userIdStr = userId.toString();
   const shouldProtect = !isMember && !hasAccessedBefore;
   const isInWatchlist = user.savedMovies?.includes(movie._id.toString());
-  const isFirstAccess = !hasAccessedBefore;
-
-  if (isFirstAccess) {
-    movie.accessedBy.push(userIdStr);
-    movie.views += 1;
-    await movie.save();
-    user.accessedMovies.push(movie._id);
-    await user.save();
-    await AccessLog.create({ contentType: "Movie", userId: userIdStr, contentId: movie._id });
-    await notifyAdminContentAccessed(ctx, ctx.message.from, movie, "Movie");
-  }
+  const isFirstAccess = await recordMovieAccess({
+    content: movie,
+    user,
+    from: ctx.message.from,
+    ctx,
+    contentType: "Movie",
+  });
 
   await sendUnlockMoment(ctx, movie, user, isFirstAccess);
 

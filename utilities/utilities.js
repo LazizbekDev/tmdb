@@ -3,6 +3,7 @@ import MovieModel from "#model/MovieModel.js";
 import SeriesModel from "#model/SeriesModel.js";
 import { adminNotifier } from "#utilities/admin_notifier.js";
 import { getPaginatedData } from "#utilities/pagination.js";
+import { getLinkedNeighbors } from "#utilities/movieLinks.js";
 
 // Hashtaglardan toza genre'larni chiqarish
 export function extractGenres(keywords) {
@@ -140,6 +141,30 @@ export const sendJoinWarning = async (ctx) => {
 export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAdmin, selectedReaction = null) => {
   const keyboard = [];
 
+  if (item.prevMovie || item.nextMovie) {
+    const { prev, next } = await getLinkedNeighbors(item);
+    const navRow = [];
+    const shortLabel = (name, fallback) => {
+      const text = name || fallback;
+      return text.length > 20 ? `${text.slice(0, 19)}…` : text;
+    };
+    if (prev) {
+      navRow.push({
+        text: `⬅️ ${shortLabel(prev.name, "Oldingi")}`,
+        callback_data: `mlink_${prev._id}`,
+      });
+    }
+    if (next) {
+      navRow.push({
+        text: `${shortLabel(next.name, "Keyingi")} ➡️`,
+        callback_data: `mlink_${next._id}`,
+      });
+    }
+    if (navRow.length) {
+      keyboard.push(navRow);
+    }
+  }
+
   const likedLabel = selectedReaction === "liked" ? "👍 Liked ✓" : "👍 Liked";
   const notMeLabel = selectedReaction === "not_me" ? "👎 Not for me ✓" : "👎 Not for me";
 
@@ -153,6 +178,11 @@ export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAd
       { text: "Delete 🗑", callback_data: `delete_${item._id}` },
       { text: "Update ✏️", callback_data: `update_${item._id}` },
     ]);
+    if (item.movieUrl) {
+      keyboard.push([
+        { text: "🔗 Link sequel", callback_data: `link_ask_${item._id}` },
+      ]);
+    }
   }
 
   // Watchlist toggle

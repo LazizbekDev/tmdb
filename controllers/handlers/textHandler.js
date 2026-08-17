@@ -80,6 +80,8 @@ export async function handleTextInput(ctx, bot) {
 
       if (messageText === `sudo delete ${item.name}`) {
          if (isMovie) {
+           const { unlinkMovie } = await import("#utilities/movieLinks.js");
+           await unlinkMovie(movieId);
            await Movie.findByIdAndDelete(movieId);
          } else {
            await Series.findByIdAndDelete(movieId);
@@ -103,8 +105,9 @@ export async function handleTextInput(ctx, bot) {
         ctx.session.movieData.caption = aiInfo.caption;
         ctx.session.movieData.keywords = aiInfo.keywords;
         
-        await ctx.reply(`AI generated details:\n\nName: ${aiInfo.name}\nCaption: ${aiInfo.caption}\nKeywords: ${aiInfo.keywords.join(", ")}\n\nSaving movie...`);
-        import("#controllers/add_new/movieSave.js").then(m => m.saveAiMovie(ctx));
+        await ctx.reply(`AI generated details:\n\nName: ${aiInfo.name}\nCaption: ${aiInfo.caption}\nKeywords: ${aiInfo.keywords.join(", ")}`);
+        const { askChannelSchedule } = await import("#utilities/channelSchedule.js");
+        await askChannelSchedule(ctx, "ai_movie");
         break;
       }
 
@@ -177,6 +180,54 @@ export async function handleTextInput(ctx, bot) {
           }
         });
         break;
+
+      case "schedule_channel_post":
+      case "schedule_custom_time": {
+        const { parseScheduleInput, formatPublishAt } = await import("#utilities/scheduleParse.js");
+        const { runPendingSave } = await import("#utilities/channelSchedule.js");
+        const when = parseScheduleInput(messageText);
+        if (!when) {
+          await ctx.reply(
+            "Vaqt formati noto‘g‘ri. Qayta yozing.\nNamuna: <code>18:00</code>, <code>ertaga 18:00</code>, <code>18.08 18:00</code>",
+            { parse_mode: "HTML" }
+          );
+          break;
+        }
+        if (when.getTime() <= Date.now()) {
+          await ctx.reply("Vaqt kelajakda bo‘lishi kerak. Qayta yozing.");
+          break;
+        }
+        await ctx.reply(`✅ Rejalashtirildi: <b>${formatPublishAt(when)}</b>`, { parse_mode: "HTML" });
+        await runPendingSave(ctx, when);
+        break;
+      }
+
+      case "link_movie_search": {
+        const currentId = ctx.session.linkMovieId;
+        if (!currentId) {
+          delete ctx.session.step;
+          await ctx.reply("Bog‘lash sessiyasi tugagan.");
+          break;
+        }
+        const { searchMoviesForLink } = await import("#utilities/movieLinks.js");
+        const results = await searchMoviesForLink(messageText, currentId);
+        if (results.length === 0) {
+          await ctx.reply("Film topilmadi. Boshqa nom yozing yoki /start bosing.");
+          break;
+        }
+        await ctx.reply("Oldingi qismni tanlang:", {
+          reply_markup: {
+            inline_keyboard: [
+              ...results.map((m) => [{
+                text: m.name,
+                callback_data: `link_to_${currentId}_${m._id}`,
+              }]),
+              [{ text: "O'tkazib yuborish", callback_data: "link_skip" }],
+            ],
+          },
+        });
+        break;
+      }
 
       // Old flows preserved
       case "awaitingSeriesForNewSeason":
@@ -331,4 +382,4 @@ async function searchAndReply(ctx, messageText, bot) {
     await ctx.reply("Something went wrong while searching. Try again later.");
     await adminNotifier(bot, error, ctx, "Search error");
   }
-}
+}

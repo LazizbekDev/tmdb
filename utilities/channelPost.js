@@ -1,0 +1,61 @@
+import caption from "#utilities/caption.js";
+
+function seriesChannelCaption(series) {
+  const firstSeason = series.series?.[0];
+  const seasonNumber = firstSeason?.seasonNumber || "1";
+  const episodeCount = firstSeason?.episodes?.length || 0;
+  const keywords = Array.isArray(series.keywords) ? series.keywords.join(", ") : (series.keywords || "");
+
+  return `
+🎞️ <b><a href="https://t.me/${process.env.BOT_USERNAME}?start=${series._id}">${series.name}</a></b>
+
+📀 <b>Season ${seasonNumber}</b>
+🎬 <b>Total Episodes:</b> ${episodeCount}
+
+<i>${series.caption || ""}</i>
+
+<blockquote>${keywords}</blockquote>
+`;
+}
+
+export async function postMovieToChannel(telegram, movie) {
+  const fileId = movie.teaser || movie.movieUrl;
+  if (!fileId) {
+    throw new Error(`No video to post for movie ${movie._id}`);
+  }
+
+  await telegram.sendVideo(process.env.ID, fileId, {
+    caption: caption(movie),
+    parse_mode: "HTML",
+  });
+
+  movie.channelPostedAt = new Date();
+  await movie.save();
+  return true;
+}
+
+export async function postSeriesToChannel(telegram, series) {
+  const fileId = series.teaser || series.series?.[0]?.episodes?.[0]?.fileId;
+  if (!fileId) {
+    throw new Error(`No video to post for series ${series._id}`);
+  }
+
+  await telegram.sendVideo(process.env.ID, fileId, {
+    caption: seriesChannelCaption(series),
+    parse_mode: "HTML",
+  });
+
+  series.channelPostedAt = new Date();
+  await series.save();
+  return true;
+}
+
+export function dueChannelPostQuery(now = new Date()) {
+  return {
+    channelPublishAt: { $exists: true, $type: "date", $lte: now },
+    $or: [
+      { channelPostedAt: null },
+      { channelPostedAt: { $exists: false } },
+    ],
+  };
+}

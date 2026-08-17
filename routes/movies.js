@@ -118,8 +118,18 @@ app.get("/api/recommendations/:id", async (req, res) => {
         duration: req.body.duration,
         views: req.body.views || 0,
         accessedBy: req.body.accessedBy || [],
+        prevMovie: req.body.prevMovie || null,
+        nextMovie: req.body.nextMovie || null,
+        channelPublishAt: req.body.channelPublishAt || null,
       });
       await movie.save();
+      if (req.body.prevMovie) {
+        const { linkMovies } = await import("#utilities/movieLinks.js");
+        await linkMovies(req.body.prevMovie, movie._id);
+      } else if (req.body.nextMovie) {
+        const { linkMovies } = await import("#utilities/movieLinks.js");
+        await linkMovies(movie._id, req.body.nextMovie);
+      }
       res.json(movie);
     } catch (err) {
       console.error("Film qo‘shishda xato:", err);
@@ -142,6 +152,9 @@ app.get("/api/recommendations/:id", async (req, res) => {
         duration,
         views,
         accessedBy,
+        prevMovie,
+        nextMovie,
+        channelPublishAt,
       } = req.body;
 
       // Validate required fields
@@ -164,13 +177,26 @@ app.get("/api/recommendations/:id", async (req, res) => {
         accessedBy: Array.isArray(accessedBy) ? accessedBy : [],
       };
 
+      if (channelPublishAt !== undefined) {
+        updateData.channelPublishAt = channelPublishAt || null;
+      }
+
       const movie = await Movie.findByIdAndUpdate(req.params.id, updateData, {
         new: true,
       });
       if (!movie) {
         return res.status(404).json({ error: "Film topilmadi" });
       }
-      res.json(movie);
+
+      if (prevMovie) {
+        const { linkMovies } = await import("#utilities/movieLinks.js");
+        await linkMovies(prevMovie, movie._id);
+      } else if (nextMovie) {
+        const { linkMovies } = await import("#utilities/movieLinks.js");
+        await linkMovies(movie._id, nextMovie);
+      }
+
+      res.json(await Movie.findById(movie._id));
     } catch (err) {
       console.error("Filmni yangilashda xato:", err);
       res
@@ -182,6 +208,8 @@ app.get("/api/recommendations/:id", async (req, res) => {
   // Filmni o‘chirish
   app.delete("/api/movies/:id", checkAdmin, async (req, res) => {
     try {
+      const { unlinkMovie } = await import("#utilities/movieLinks.js");
+      await unlinkMovie(req.params.id);
       const movie = await Movie.findByIdAndDelete(req.params.id);
       if (!movie) {
         return res.status(404).json({ error: "Film topilmadi" });

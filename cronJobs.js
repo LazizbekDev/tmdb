@@ -4,8 +4,48 @@ import User from "#model/User.js";
 import Movie from "#model/MovieModel.js";
 import Series from "#model/SeriesModel.js";
 import { suggestMovie } from "#controllers/suggestion.js";
+import { dueChannelPostQuery, postMovieToChannel, postSeriesToChannel } from "#utilities/channelPost.js";
 
 export function setupCronJobs(bot) {
+  cron.schedule("* * * * *", async () => {
+    try {
+      const now = new Date();
+      const query = dueChannelPostQuery(now);
+      const [movies, seriesList] = await Promise.all([
+        Movie.find(query),
+        Series.find(query),
+      ]);
+
+      for (const movie of movies) {
+        try {
+          await postMovieToChannel(bot.telegram, movie);
+          await bot.telegram.sendMessage(
+            process.env.ADMIN_ID,
+            `📢 Kanalga post qilindi: <b>${movie.name}</b>`,
+            { parse_mode: "HTML" }
+          );
+        } catch (err) {
+          console.error(`❌ Scheduled movie post failed (${movie._id}):`, err);
+        }
+      }
+
+      for (const series of seriesList) {
+        try {
+          await postSeriesToChannel(bot.telegram, series);
+          await bot.telegram.sendMessage(
+            process.env.ADMIN_ID,
+            `📢 Kanalga post qilindi: <b>${series.name}</b>`,
+            { parse_mode: "HTML" }
+          );
+        } catch (err) {
+          console.error(`❌ Scheduled series post failed (${series._id}):`, err);
+        }
+      }
+    } catch (err) {
+      console.error("❌ Scheduled channel post job failed:", err);
+    }
+  });
+
   // Har 3 kunda film tavsiya qilish
   cron.schedule("0 13 * * *", async () => {
     console.log("⏰ Checking if it's time to suggest movies...");
