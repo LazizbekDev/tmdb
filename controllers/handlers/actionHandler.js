@@ -217,6 +217,61 @@ export function handleActionButtons(bot) {
     await handleUserList(ctx, bot, page);
   });
 
+  bot.action(/^admin_block_(.+)$/, async (ctx) => {
+    if (!checkIsAdmin(ctx)) {
+      return ctx.answerCbQuery("No permission.", { show_alert: true });
+    }
+    const targetId = ctx.match[1];
+    if (String(targetId) === String(process.env.ADMIN_ID)) {
+      return ctx.answerCbQuery("Cannot block admin.", { show_alert: true });
+    }
+    const { setUserBlocked } = await import("#utilities/adminUserSearch.js");
+    const { refreshUserCardMessage } = await import("#utilities/userList.js");
+    const user = await setUserBlocked(targetId, true);
+    if (!user) {
+      return ctx.answerCbQuery("User not found.", { show_alert: true });
+    }
+    await ctx.answerCbQuery("User blocked.");
+    const refreshed = await refreshUserCardMessage(ctx, user);
+    if (!refreshed) {
+      const { formatUserCard, userActionKeyboard } = await import("#utilities/adminUserSearch.js");
+      await ctx.reply(formatUserCard(user), {
+        parse_mode: "HTML",
+        reply_markup: userActionKeyboard(user),
+      });
+    }
+    try {
+      await bot.telegram.sendMessage(
+        targetId,
+        "<b>Access restricted</b>\n\nYour access to this bot has been restricted.",
+        { parse_mode: "HTML" }
+      );
+    } catch {
+      // User may have blocked the bot
+    }
+  });
+
+  bot.action(/^admin_unblock_(.+)$/, async (ctx) => {
+    if (!checkIsAdmin(ctx)) {
+      return ctx.answerCbQuery("No permission.", { show_alert: true });
+    }
+    const { setUserBlocked } = await import("#utilities/adminUserSearch.js");
+    const { refreshUserCardMessage } = await import("#utilities/userList.js");
+    const user = await setUserBlocked(ctx.match[1], false);
+    if (!user) {
+      return ctx.answerCbQuery("User not found.", { show_alert: true });
+    }
+    await ctx.answerCbQuery("User unblocked.");
+    const refreshed = await refreshUserCardMessage(ctx, user);
+    if (!refreshed) {
+      const { formatUserCard, userActionKeyboard } = await import("#utilities/adminUserSearch.js");
+      await ctx.reply(formatUserCard(user), {
+        parse_mode: "HTML",
+        reply_markup: userActionKeyboard(user),
+      });
+    }
+  });
+
   bot.action(/chat_with_(.+)/, async (ctx) => {
     const targetUserId = ctx.match[1];
     ctx.session.step = `chatting_with_${targetUserId}`;

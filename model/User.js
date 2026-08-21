@@ -39,6 +39,10 @@ const userSchema = new mongoose.Schema({
         default: false,
     },
     inActive: { type: Boolean, default: false },
+    isBlocked: {
+        type: Boolean,
+        default: false, // Admin-blocked from using the bot
+    },
     savedMovies: {
         type: [String],
         default: [], // IDs of movies the user has saved

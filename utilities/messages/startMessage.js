@@ -18,7 +18,10 @@ function memberKeyboard(isAdmin) {
   ];
 
   if (isAdmin) {
-    rows.push([{ text: "Manage Users", callback_data: "admin_user_list_0" }]);
+    rows.push([
+      { text: "Find User", switch_inline_query_current_chat: "u " },
+      { text: "Manage Users", callback_data: "admin_user_list_0" },
+    ]);
   }
 
   rows.push([{ text: "Request a Movie", callback_data: "send_movie_request" }]);

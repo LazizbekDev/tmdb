@@ -9,6 +9,37 @@ import { handleStart } from "#controllers/handlers/startHandler.js";
 import replyToUser from "#controllers/feedback/replyToUser.js";
 
 export default function setupActions(bot) {
+  bot.use(async (ctx, next) => {
+    const from = ctx.from;
+    if (!from) {
+      return next();
+    }
+
+    const { isAdminFrom, BLOCKED_USER_REPLY } = await import("#utilities/adminUserSearch.js");
+    if (isAdminFrom(from)) {
+      return next();
+    }
+
+    if (ctx.updateType === "my_chat_member" || ctx.inlineQuery) {
+      return next();
+    }
+
+    const User = (await import("#model/User.js")).default;
+    const blocked = await User.exists({ telegramId: String(from.id), isBlocked: true });
+    if (!blocked) {
+      return next();
+    }
+
+    if (ctx.callbackQuery) {
+      await ctx.answerCbQuery("Access restricted.", { show_alert: true });
+      return;
+    }
+
+    if (ctx.message) {
+      await ctx.reply(BLOCKED_USER_REPLY, { parse_mode: "HTML" });
+    }
+  });
+
   // Handle /start command
   bot.start((ctx) => handleStart(ctx));
 
