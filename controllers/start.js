@@ -73,16 +73,9 @@ export const startMessage = async (ctx) => {
     });
   }
 
-  await sendReply(startMessages.notSubscribed(firstName, botUsername), {
+  const guest = startMessages.guest(firstName, botUsername, channelUsername);
+  return sendReply(guest.text, {
     parse_mode: "HTML",
-  });
-
-  return sendReply(startMessages.joinPrompt(channelUsername), {
-    parse_mode: "HTML",
-    reply_markup: {
-      inline_keyboard: [
-        [{ text: "Check Membership", callback_data: "check_membership" }],
-      ],
-    },
+    reply_markup: { inline_keyboard: guest.keyboard },
   });
 };

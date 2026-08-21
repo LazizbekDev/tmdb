@@ -123,19 +123,8 @@ export const handlePagination = async (ctx, bot, page, Model1 = MovieModel, Mode
 };
 
 export const sendJoinWarning = async (ctx) => {
-  const channel = process.env.CHANNEL_USERNAME;
-  return ctx.reply(
-    `🔔 <b>Just one more thing!</b>\n\nTo save movies to your watchlist or share them with friends, please join our official channel. It helps us keep the bot running for everyone!`,
-    {
-      parse_mode: "HTML",
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: "📢 Join Channel", url: `https://t.me/${channel}` }],
-          [{ text: "✅ I have joined", callback_data: "check_membership" }],
-        ],
-      },
-    }
-  );
+  const { sendSoftJoin } = await import("#utilities/messages/membershipMessage.js");
+  return sendSoftJoin(ctx);
 };
 
 export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAdmin, selectedReaction = null) => {

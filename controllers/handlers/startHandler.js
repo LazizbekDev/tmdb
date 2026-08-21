@@ -5,7 +5,8 @@ import AccessLog from "#model/AccessLog.js";
 import { checkUserMembership, startMessage } from "#controllers/start.js";
 import { startOnboarding } from "#controllers/handlers/onboardingHandler.js";
 import { notifyAdminContentAccessed } from "#utilities/admin_notifier.js";
-import { sendJoinWarning, generateInteractiveKeyboard, extractGenres } from "#utilities/utilities.js";
+import { generateInteractiveKeyboard, extractGenres } from "#utilities/utilities.js";
+import { sendHardGate, sendSoftJoin } from "#utilities/messages/membershipMessage.js";
 import { getOrCreateReaction, reactToMessage } from "#utilities/aiReaction.js";
 import { getWeeklyTrendingItems } from "#utilities/trending.js";
 import { recordMovieAccess } from "#utilities/movieAccess.js";
@@ -123,7 +124,9 @@ async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, 
   if (!isMember && isFirstAccess) {
     user.accessCount++;
     await user.save();
-    return sendJoinWarning(ctx);
+    if (user.accessCount === 1) {
+      return sendSoftJoin(ctx);
+    }
   }
 }
 
@@ -185,7 +188,9 @@ async function sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore
   if (!isMember && isFirstAccess) {
     user.accessCount++;
     await user.save();
-    return sendJoinWarning(ctx);
+    if (user.accessCount === 1) {
+      return sendSoftJoin(ctx);
+    }
   }
 }
 
@@ -220,18 +225,7 @@ export async function handleStart(ctx) {
     }
 
     if (!isMember && user.accessCount >= limit) {
-      return ctx.reply(
-        `🎭 <b>Membership Required</b>\n\nYou've reached your free limit for today. To unlock unlimited access to our entire library of movies and series, please join our official community channel below.\n\n✨ <i>Joining takes just a second and ensures you never miss a new release!</i>`,
-        {
-          parse_mode: "HTML",
-          reply_markup: {
-            inline_keyboard: [
-              [{ text: "📢 Join Official Channel", url: `https://t.me/${process.env.CHANNEL_USERNAME}` }],
-              [{ text: "✅ I have joined", callback_data: "check_membership" }],
-            ],
-          },
-        }
-      );
+      return sendHardGate(ctx, limit);
     }
 
     if (payload) {

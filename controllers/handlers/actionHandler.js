@@ -4,8 +4,9 @@ import User from "#model/User.js";
 import { adminNotifier } from "#utilities/admin_notifier.js";
 import { checkUserMembership } from "#controllers/start.js";
 import add from "#controllers/add_new/main.js";
-import caption from "#utilities/caption.js";
-import { handlePagination, generateInteractiveKeyboard, sendJoinWarning, checkIsAdmin } from "#utilities/utilities.js";
+import { handlePagination, generateInteractiveKeyboard, checkIsAdmin } from "#utilities/utilities.js";
+import { sendHardGate, sendSoftJoin } from "#utilities/messages/membershipMessage.js";
+import { startMessage } from "#controllers/start.js";
 
 export function handleActionButtons(bot) {
   bot.action("add", add);
@@ -176,70 +177,31 @@ export function handleActionButtons(bot) {
   bot.action("check_membership", async (ctx) => {
     try {
       const userId = ctx.from.id;
-      const isAdmin =
-        ctx.message?.from?.username?.toLowerCase() ===
-        process.env.ADMIN?.toLowerCase();
       const isMember = await checkUserMembership(userId);
 
       if (isMember) {
-        const user = await User.findOneAndUpdate(
+        await User.findOneAndUpdate(
           { telegramId: userId },
           { $set: { isSubscribed: true } },
           { new: true }
         );
 
-        await ctx.editMessageText(
-          "✅ You are now verified! Resending your previous movies...",
-          {
-            parse_mode: "HTML",
-          }
-        );
-
-        if (user?.accessedMovies?.length) {
-          for (const movieId of user.accessedMovies) {
-            const movie = await Movie.findById(movieId);
-            if (movie) {
-              await ctx.replyWithVideo(movie.movieUrl, {
-                caption: caption(movie, false),
-                parse_mode: "HTML",
-                protect_content: false,
-                reply_markup: {
-                  inline_keyboard: [
-                    [{ text: "Search", switch_inline_query_current_chat: "" }],
-                  ],
-                },
-              });
-              await new Promise((r) => setTimeout(r, 1000)); // spamdan saqlanish uchun delay
-            }
-          }
+        await ctx.answerCbQuery("Verified.");
+        try {
+          await ctx.editMessageText(
+            "<b>Access unlocked</b>\n\nYou're verified. Welcome to the full archive.",
+            { parse_mode: "HTML" }
+          );
+        } catch {
+          // Original message may not be editable text
         }
 
-        await ctx.reply("🚀 <b>Verification Successful!</b>\n\nYou're now part of our community. Use the dashboard below to explore our library, request new content, or contact our support team.", {
-          parse_mode: "HTML",
-          reply_markup: {
-            inline_keyboard: [
-              [{ text: "🔍 Search Movies & Series", switch_inline_query_current_chat: "" }],
-              [
-                {
-                  text: isAdmin ? "➕ Add New Content" : "💬 Contact Support",
-                  callback_data: isAdmin ? "add" : "feedback",
-                },
-              ],
-              isAdmin ? [{ text: "👥 Manage Users", callback_data: "admin_user_list_0" }] : [],
-              [
-                {
-                  text: "🎬 Request a Movie",
-                  callback_data: "send_movie_request",
-                },
-              ],
-            ],
-          },
-        });
-      } else {
-        await ctx.answerCbQuery("Please join the channel and try again!", {
-          show_alert: true,
-        });
+        return startMessage(ctx);
       }
+
+      await ctx.answerCbQuery("Please join the channel and try again!", {
+        show_alert: true,
+      });
     } catch (error) {
       console.error("Error checking membership:", error);
       await ctx.reply(
@@ -387,19 +349,8 @@ export function handleActionButtons(bot) {
 
       const hasAccessedBefore = movie.accessedBy?.includes(userIdStr);
       if (!isMember && user.accessCount >= limit && !hasAccessedBefore) {
-        await ctx.answerCbQuery("Kanalga obuna bo‘ling.", { show_alert: true });
-        return ctx.reply(
-          `🎭 <b>Membership Required</b>\n\nYou've reached your free limit. Join the channel to unlock the next movie.`,
-          {
-            parse_mode: "HTML",
-            reply_markup: {
-              inline_keyboard: [
-                [{ text: "📢 Join Official Channel", url: `https://t.me/${process.env.CHANNEL_USERNAME}` }],
-                [{ text: "✅ I have joined", callback_data: "check_membership" }],
-              ],
-            },
-          }
-        );
+        await ctx.answerCbQuery("Membership required.", { show_alert: true });
+        return sendHardGate(ctx, limit);
       }
 
       const { recordMovieAccess } = await import("#utilities/movieAccess.js");
@@ -431,7 +382,9 @@ export function handleActionButtons(bot) {
       if (!isMember && isFirstAccess) {
         user.accessCount++;
         await user.save();
-        return sendJoinWarning(ctx);
+        if (user.accessCount === 1) {
+          return sendSoftJoin(ctx);
+        }
       }
     } catch (error) {
       console.error("Error in movie link navigation:", error);

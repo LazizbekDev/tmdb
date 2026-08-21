@@ -8,8 +8,31 @@ import { handlePagination, checkIsAdmin } from "#utilities/utilities.js";
 import { getTrendingContent } from "#utilities/trending.js";
 import { settingsText, buildSettingsKeyboard } from "#utilities/messages/settingsMessage.js";
 import { buildStatsReport, formatStatsMessage } from "#utilities/stats/index.js";
+import { checkUserMembership } from "#controllers/start.js";
+import { helpText, helpKeyboard } from "#utilities/messages/helpMessage.js";
 
 export function handleCommands(bot) {
+  bot.command("help", async (ctx) => {
+    try {
+      const isMember = await checkUserMembership(ctx.from.id);
+      await ctx.reply(
+        helpText({
+          botUsername: process.env.BOT_USERNAME,
+          channelUsername: process.env.CHANNEL_USERNAME,
+          isMember,
+        }),
+        {
+          parse_mode: "HTML",
+          reply_markup: helpKeyboard({ isMember }),
+        }
+      );
+    } catch (error) {
+      console.error("Error in /help command:", error);
+      await ctx.reply("An error occurred while opening help.");
+      await adminNotifier(bot, error, ctx, "Help command error");
+    }
+  });
+
   bot.command("trending", async (ctx) => {
     try {
       const trending = await getTrendingContent(5, 7);

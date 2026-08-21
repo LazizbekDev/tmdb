@@ -1,65 +1,67 @@
+import { joinKeyboard } from "#utilities/messages/membershipMessage.js";
+
+const freeLimit = () => parseInt(process.env.LIMIT, 10) || 2;
+
+function memberKeyboard(isAdmin) {
+  const rows = [
+    [{ text: "Search", switch_inline_query_current_chat: "" }],
+    [
+      { text: "Trending", callback_data: "trending_list" },
+      { text: "Library", callback_data: "page_1" },
+    ],
+    [
+      {
+        text: isAdmin ? "Add Content" : "Contact Support",
+        callback_data: isAdmin ? "add" : "feedback",
+      },
+    ],
+  ];
+
+  if (isAdmin) {
+    rows.push([{ text: "Manage Users", callback_data: "admin_user_list_0" }]);
+  }
+
+  rows.push([{ text: "Request a Movie", callback_data: "send_movie_request" }]);
+  return rows;
+}
+
 const startMessages = {
   subscribed: (firstName, isAdmin, botUsername) => ({
-    text: `<b>👋 Welcome, ${firstName}!</b>
+    text: `<b>Welcome, ${firstName}</b>
 
-🛸 <b>Your Premium Cinema Archive</b>
-I curate high-quality movies and series for the true enthusiast. No clutter, no distractions—just the content you love, delivered with speed and precision.
+<b>Premium Cinema Archive</b>
+Curated movies and series — delivered privately, without clutter.
 
 ──────────────────
-<b>🚀 HOW TO USE:</b>
+<b>What you can do</b>
+• Instant search — type a title, or tap Search below
+• Browse the full library with /list
+• Save titles with Watchlist · /watchlist
+• Share anywhere with <code>@${botUsername}</code>
+• Need a guide? Send /help
 
-🔍 <b>Search:</b> Just type the movie name or tap the button below.
-🎞 <b>Explore:</b> Use /list to see our full library.
-🎥 <b>Inline:</b> Type <code>@${botUsername}</code> in any chat to share movies!
-
-<b>Enjoy your next favorite watch! 🍿</b>`,
-    keyboard: [
-      [{ text: "🔍 Start Searching", switch_inline_query_current_chat: "" }],
-      [
-        { text: "🔥 Trending Now", callback_data: "trending_list" },
-        { text: "📜 Library List", callback_data: "page_1" }
-      ],
-      [
-        {
-          text: isAdmin ? "➕ Add New Content" : "💬 Contact Support",
-          callback_data: isAdmin ? "add" : "feedback",
-        },
-      ],
-      isAdmin ? [{ text: "👥 Manage Users", callback_data: "admin_user_list_0" }] : [],
-      [
-        {
-          text: "🎬 Request a Movie",
-          callback_data: "send_movie_request",
-        },
-      ],
-    ],
+<i>Your next watch starts here.</i>`,
+    keyboard: memberKeyboard(isAdmin),
   }),
 
-  notSubscribed: (firstName, botUsername) => `
-<b>👋 Hello ${firstName}!</b>
+  guest: (firstName, botUsername, channelUsername, limit = freeLimit()) => ({
+    text: `<b>Welcome, ${firstName}</b>
 
-🛸 <b>Your Premium Cinema Archive</b>
-I curate high-quality movies and series for the true enthusiast. No clutter, no distractions—just the content you love, delivered with speed and precision.
+<b>Premium Cinema Archive</b>
+A private library of carefully selected movies and series — fast, focused, and built for real watching.
 
 ──────────────────
-<b>🎥 BOT FEATURES:</b>
+<b>How it works</b>
+• Search by name or use <code>@${botUsername}</code> in any chat
+• Open titles via deep links from our channel
+• You get <b>${limit}</b> free unlock${limit === 1 ? "" : "s"} to try the archive
+• Join <a href="https://t.me/${channelUsername}">@${channelUsername}</a> for unlimited access
 
-1️⃣ <b>Instant Search:</b> Find any movie or series in seconds.
-2️⃣ <b>Quick Sharing:</b> Type <code>@${botUsername}</code> in any chat to share.
-3️⃣ <b>Requests:</b> Can't find something? Let us know!
+Send /help anytime for the full guide.
 
-<b>Join us to unlock everything! 🎥🍿</b>
-`,
-
-  joinPrompt: (channelUsername) => `
-<b>🔔 ACCESS RESTRICTED</b>
-
-To get the latest updates and full access to our library, please join our channel:
-
-👉 <b><a href="https://t.me/${channelUsername}">JOIN OUR CHANNEL</a></b>
-
-<i>After joining, tap the button below to verify.</i>
-`,
+<i>Join the channel below when you're ready — the archive is waiting.</i>`,
+    keyboard: joinKeyboard().inline_keyboard,
+  }),
 };
 
 export default startMessages;
