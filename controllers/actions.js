@@ -4,7 +4,7 @@ import { handleTextInput } from "#controllers/handlers/textHandler.js";
 import { handleVideoOrDocument } from "#controllers/handlers/mediaHandler.js";
 import { handleCommands } from "#controllers/handlers/commandHandler.js";
 import { handleCallbackQueries } from "#controllers/handlers/callbackQueryHandler.js";
-import { handleChatMemberUpdates } from "#controllers/handlers/chatMemberHandler.js";
+import { handleChatMemberUpdates, handleChannelMemberUpdate } from "#controllers/handlers/chatMemberHandler.js";
 import { handleStart } from "#controllers/handlers/startHandler.js";
 import replyToUser from "#controllers/feedback/replyToUser.js";
 
@@ -20,7 +20,7 @@ export default function setupActions(bot) {
       return next();
     }
 
-    if (ctx.updateType === "my_chat_member" || ctx.inlineQuery) {
+    if (ctx.updateType === "my_chat_member" || ctx.updateType === "chat_member" || ctx.inlineQuery) {
       return next();
     }
 
@@ -72,4 +72,5 @@ export default function setupActions(bot) {
 
   // Handle chat member updates
   bot.on("my_chat_member", handleChatMemberUpdates);
+  bot.on("chat_member", handleChannelMemberUpdate);
 }

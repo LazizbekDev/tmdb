@@ -22,8 +22,8 @@ export async function inferGenresFromHistory(user) {
   }
 
   const [movies, series] = await Promise.all([
-    Movie.find({ _id: { $in: allInterestIds } }, { keywords: 1 }),
-    Series.find({ _id: { $in: allInterestIds } }, { keywords: 1 }),
+    Movie.find({ _id: { $in: allInterestIds } }, { keywords: 1 }).lean(),
+    Series.find({ _id: { $in: allInterestIds } }, { keywords: 1 }).lean(),
   ]);
 
   const keywordCount = {};

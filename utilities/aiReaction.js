@@ -1,7 +1,7 @@
 import fetch from "node-fetch";
+import { GROQ_URL, groqModelParams } from "#utilities/groqModel.js";
 import { extractGenres } from "#utilities/utilities.js";
 
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 const ALLOWED_EMOJIS = [
   "👍", "👎", "❤", "🔥", "🥰", "👏", "🤔", "🤯", "😱", "🤬", "😢", "🎉",
@@ -12,7 +12,7 @@ const ALLOWED_EMOJIS = [
   "💘", "🙉", "🦄", "😘", "💊", "🙊", "😎", "👾", "🤷‍♂", "🤷", "🤷‍♀", "😡",
 ];
 
-const GENRE_FALLBACKS = {
+export const GENRE_FALLBACKS = {
   Action: {
     intro: "You just unlocked a great fit for your vibe.",
     body: "That was a proper adrenaline rush.",
@@ -64,7 +64,7 @@ const GENRE_FALLBACKS = {
   },
 };
 
-const DEFAULT_FALLBACK = {
+export const DEFAULT_FALLBACK = {
   intro: "You just unlocked a great fit for your vibe.",
   body: "That's the kind of title that makes a first impression.",
   emoji: "👍",
@@ -103,7 +103,7 @@ export async function generateFilmReaction(content, userGenres = []) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        ...groqModelParams(),
         messages: [
           {
             role: "system",
@@ -138,7 +138,7 @@ ${userGenreHint}`,
     });
 
     if (!response.ok) {
-      throw new Error(`Groq API error: ${response.statusText}`);
+      throw new Error(`Groq API error: ${response.status} ${await response.text()}`);
     }
 
     const data = await response.json();
@@ -154,7 +154,7 @@ ${userGenreHint}`,
     };
   } catch (error) {
     console.error("Error generating film reaction:", error);
-    return getFallbackReaction(genres);
+    return { ...getFallbackReaction(genres), isFallback: true };
   }
 }
 
@@ -166,8 +166,11 @@ export async function getOrCreateReaction(content, user = null) {
   const userGenres = user?.favoriteGenres || [];
   const reaction = await generateFilmReaction(content, userGenres);
 
-  content.aiReaction = reaction;
-  await content.save();
+  // Zaxira javob saqlanmaydi: Groq tiklangach haqiqiysi yaratiladi.
+  // save() emas, updateOne: hujjat boshqa joyda ham saqlanayotgan bo'lishi mumkin.
+  if (!reaction.isFallback) {
+    await content.constructor.updateOne({ _id: content._id }, { $set: { aiReaction: reaction } });
+  }
 
   return reaction;
 }
@@ -194,5 +197,19 @@ export async function reactToMessage(ctx, emoji) {
     });
   } catch (error) {
     console.error("Failed to set message reaction:", error);
+  }
+}
+
+// Kino birinchi marta ochilganda: emoji reaksiya va qisqa izoh.
+// Fonda chaqiriladi (await qilinmaydi), shuning uchun xatoni o'zi ushlaydi.
+export async function sendUnlockReaction(ctx, content, user, videoMessageId) {
+  try {
+    const reaction = await getOrCreateReaction(content, user);
+    await reactToMessage(ctx, reaction.emoji);
+    await ctx.reply(`${reaction.intro}\n${reaction.body}`, {
+      reply_parameters: { message_id: videoMessageId },
+    });
+  } catch (error) {
+    console.error("Failed to send unlock reaction:", error);
   }
 }

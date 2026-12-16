@@ -25,6 +25,7 @@ function memberKeyboard(isAdmin) {
   }
 
   rows.push([{ text: "Request a Movie", callback_data: "send_movie_request" }]);
+  rows.push([{ text: "Invite friends", callback_data: "referral_info" }]);
   return rows;
 }
 
@@ -40,6 +41,7 @@ Curated movies and series — delivered privately, without clutter.
 • Instant search — type a title, or tap Search below
 • Browse the full library with /list
 • Save titles with Watchlist · /watchlist
+• Raise your daily limit with /invite
 • Share anywhere with <code>@${botUsername}</code>
 • Need a guide? Send /help
 
@@ -58,7 +60,7 @@ A private library of carefully selected movies and series — fast, focused, and
 • Search by name or use <code>@${botUsername}</code> in any chat
 • Open titles via deep links from our channel
 • You get <b>${limit}</b> free unlock${limit === 1 ? "" : "s"} to try the archive
-• Join <a href="https://t.me/${channelUsername}">@${channelUsername}</a> for unlimited access
+• Join <a href="https://t.me/${channelUsername}">@${channelUsername}</a> for daily access to the archive
 
 Send /help anytime for the full guide.
 

@@ -1,6 +1,6 @@
 import Movie from "#model/MovieModel.js";
 import Series from "#model/SeriesModel.js";
-import { cleanText } from "#utilities/utilities.js";
+import { cleanText, buildGenreRegex } from "#utilities/utilities.js";
 import { getAiSuggestions } from "#utilities/aiSearch.js";
 import {
   isAdminFrom,
@@ -9,6 +9,10 @@ import {
   formatUserCard,
   userActionKeyboard,
 } from "#utilities/adminUserSearch.js";
+
+// Telegram inline javobida 50 tadan ortiq natija qabul qilmaydi
+const MAX_RESULTS = 50;
+const FIELDS = "name caption teaser";
 
 async function answerAdminUserSearch(ctx, term) {
   const users = await searchUsersForAdmin(term, 10);
@@ -104,8 +108,8 @@ export default async function search(ctx) {
     };
 
     let [movies, seriesList] = await Promise.all([
-      Movie.find(queryObj).lean(),
-      Series.find(queryObj).lean(),
+      Movie.find(queryObj).select(FIELDS).limit(MAX_RESULTS).lean(),
+      Series.find(queryObj).select(FIELDS).limit(MAX_RESULTS).lean(),
     ]);
 
     // If no results, try AI suggestions
@@ -119,24 +123,27 @@ export default async function search(ctx) {
           })),
         };
 
-        const [aiMovies, aiSeries] = await Promise.all([
-          Movie.find(aiTitleQuery).lean(),
-          Series.find(aiTitleQuery).lean(),
-        ]);
+        // bo'sh $or MongoDB'da xato beradi
+        const [aiMovies, aiSeries] = aiData.titles.length
+          ? await Promise.all([
+              Movie.find(aiTitleQuery).select(FIELDS).limit(MAX_RESULTS).lean(),
+              Series.find(aiTitleQuery).select(FIELDS).limit(MAX_RESULTS).lean(),
+            ])
+          : [[], []];
 
         if (aiMovies.length > 0 || aiSeries.length > 0) {
           movies = aiMovies;
           seriesList = aiSeries;
-        } else if (aiData.genres.length > 0) {
+        } else if (buildGenreRegex(aiData.genres)) {
           // 2. Fallback to genre-based search
-          const genreRegex = new RegExp(aiData.genres.join("|"), "i");
+          const genreRegex = buildGenreRegex(aiData.genres);
           const aiGenreQuery = {
             cleanedKeywords: { $regex: genreRegex },
           };
 
           const [genreMovies, genreSeries] = await Promise.all([
-            Movie.find(aiGenreQuery).limit(10).lean(),
-            Series.find(aiGenreQuery).limit(10).lean(),
+            Movie.find(aiGenreQuery).select(FIELDS).limit(10).lean(),
+            Series.find(aiGenreQuery).select(FIELDS).limit(10).lean(),
           ]);
 
           movies = genreMovies;
@@ -165,7 +172,7 @@ export default async function search(ctx) {
     const combinedResults = [
       ...movies.map((m) => mapItem(m, "Movie")),
       ...seriesList.map((s) => mapItem(s, "Series")),
-    ];
+    ].slice(0, MAX_RESULTS);
 
     // If still no results, add a "request movie" suggestion
     if (combinedResults.length === 0) {

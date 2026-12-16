@@ -4,6 +4,7 @@ import User from "#model/User.js";
 import Movie from "#model/MovieModel.js";
 import Series from "#model/SeriesModel.js";
 import { suggestMovie } from "#controllers/suggestion.js";
+import { isGoneError, removeBlockedUser } from "#utilities/blockedUsers.js";
 import { dueChannelPostQuery, postMovieToChannel, postSeriesToChannel } from "#utilities/channelPost.js";
 
 export function setupCronJobs(bot) {
@@ -65,13 +66,15 @@ export function setupCronJobs(bot) {
       const sevenDays = 7 * 24 * 60 * 60 * 1000;
       const lastRunDate = new Date(log.lastRun);
 
-      if (now - lastRunDate >= sevenDays) {
+      // 1 soatlik zaxira: aks holda millisekund farqi tufayli 8-kunga surilib ketadi
+      if (now - lastRunDate >= sevenDays - 60 * 60 * 1000) {
         console.log("🎬 Running movie suggestion job...");
 
         const users = await User.find({
           notificationsEnabled: { $ne: false },
-          inActive: false,
-        });
+          inActive: { $ne: true },
+          isBlocked: { $ne: true },
+        }).select("telegramId").lean();
         if (!users.length) {
           console.log("No users to suggest movies to.");
           return;
@@ -79,6 +82,7 @@ export function setupCronJobs(bot) {
         for (const user of users) {
           try {
             await suggestMovie(bot, user.telegramId);
+            await new Promise((resolve) => setTimeout(resolve, 50));
           } catch (err) {
             console.error(`❌ Error for ${user.telegramId}:`, err);
           }
@@ -102,13 +106,16 @@ export function setupCronJobs(bot) {
       const users = await User.find({
         savedMovies: { $exists: true, $not: { $size: 0 } },
         notificationsEnabled: { $ne: false },
-        inActive: false,
-      });
+        inActive: { $ne: true },
+        isBlocked: { $ne: true },
+      }).select("telegramId savedMovies").lean();
 
       for (const user of users) {
         try {
           const randomId = user.savedMovies[Math.floor(Math.random() * user.savedMovies.length)];
-          const movie = await Movie.findById(randomId) || await Series.findById(randomId);
+          const movie =
+            (await Movie.findById(randomId).select("name").lean()) ||
+            (await Series.findById(randomId).select("name").lean());
 
           if (movie) {
             await bot.telegram.sendMessage(
@@ -128,9 +135,8 @@ export function setupCronJobs(bot) {
           // Small delay to avoid hitting Telegram limits
           await new Promise(resolve => setTimeout(resolve, 50));
         } catch (err) {
-          if (err.code === 403) {
-             user.inActive = true;
-             await user.save();
+          if (isGoneError(err)) {
+            await removeBlockedUser(user.telegramId);
           }
         }
       }

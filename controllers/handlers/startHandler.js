@@ -7,25 +7,11 @@ import { startOnboarding } from "#controllers/handlers/onboardingHandler.js";
 import { notifyAdminContentAccessed } from "#utilities/admin_notifier.js";
 import { generateInteractiveKeyboard, extractGenres } from "#utilities/utilities.js";
 import { sendHardGate, sendSoftJoin } from "#utilities/messages/membershipMessage.js";
-import { getOrCreateReaction, reactToMessage } from "#utilities/aiReaction.js";
 import { getWeeklyTrendingItems } from "#utilities/trending.js";
 import { recordMovieAccess } from "#utilities/movieAccess.js";
-
-async function sendUnlockMoment(ctx, content, user, isFirstAccess) {
-  if (!isFirstAccess) {
-    return null;
-  }
-
-  const reaction = await getOrCreateReaction(content, user);
-
-  if (ctx.update?.callback_query) {
-    await reactToMessage(ctx, reaction.emoji);
-    const feedbackText = `${reaction.intro}\n${reaction.body}`;
-    await ctx.answerCbQuery(feedbackText);
-  }
-
-  return reaction;
-}
+import { allowContent } from "#utilities/dailyLimit.js";
+import { parseReferrer, confirmReferral } from "#utilities/referral.js";
+import { sendUnlockReaction } from "#utilities/aiReaction.js";
 
 function buildCaption(name, baseCaption, botUsername, similarItems, trendingItems) {
   let newCaption = `🎬 <b>${name.toUpperCase()}</b>\n\n`;
@@ -61,8 +47,6 @@ async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, 
     contentType: "Movie",
   });
 
-  await sendUnlockMoment(ctx, movie, user, isFirstAccess);
-
   const keyboard = await generateInteractiveKeyboard(ctx, movie, isInWatchlist, isAdmin);
 
   const botUsername = ctx.botInfo.username;
@@ -76,7 +60,7 @@ async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, 
     const candidates = await Movie.find({
       _id: { $ne: movie._id },
       $or: regexQueries
-    }).select('_id name keywords views');
+    }).select('_id name keywords views').lean();
 
     const moviesWithOverlap = candidates.map(otherMovie => {
       const otherMovieTags = extractGenres(otherMovie.keywords);
@@ -114,12 +98,16 @@ async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, 
 
   const newCaption = buildCaption(movie.name, movie.caption, botUsername, similarMovies, trendingMovies);
 
-  await ctx.replyWithVideo(movie.movieUrl, {
+  const sent = await ctx.replyWithVideo(movie.movieUrl, {
     caption: newCaption,
     parse_mode: "HTML",
     protect_content: shouldProtect,
     reply_markup: { inline_keyboard: keyboard },
   });
+
+  if (isFirstAccess) {
+    sendUnlockReaction(ctx, movie, user, sent.message_id);
+  }
 
   if (!isMember && isFirstAccess) {
     user.accessCount++;
@@ -141,10 +129,9 @@ async function sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore
     series.views += 1;
     await series.save();
     await AccessLog.create({ contentType: "Series", userId: userIdStr, contentId: series._id });
-    await notifyAdminContentAccessed(ctx, ctx.message.from, series, "Series");
+    // Admin xabari foydalanuvchini kuttirmasin (xatoni o'zi ushlaydi)
+    notifyAdminContentAccessed(ctx, ctx.message.from, series, "Series");
   }
-
-  await sendUnlockMoment(ctx, series, user, isFirstAccess);
 
   const sortedSeasons = series.series.sort((a, b) => parseInt(a.seasonNumber) - parseInt(b.seasonNumber));
   const firstSeason = sortedSeasons[0];
@@ -170,7 +157,7 @@ async function sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore
     const movieMatches = await Movie.find({
       _id: { $ne: series._id },
       $or: regexQueries,
-    }).select('_id name views').sort({ views: -1 }).limit(3);
+    }).select('_id name').sort({ views: -1 }).limit(3).lean();
     similarItems = movieMatches.slice(0, 3).map((m) => ({ _id: m._id, name: m.name }));
   }
 
@@ -178,12 +165,16 @@ async function sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore
   const trendingItems = await getWeeklyTrendingItems({ limit: 3, excludeIds, days: 7 });
   const captionText = buildCaption(series.name, series.caption, ctx.botInfo.username, similarItems, trendingItems);
 
-  await ctx.replyWithVideo(firstEpisode.fileId, {
+  const sent = await ctx.replyWithVideo(firstEpisode.fileId, {
     caption: captionText,
     parse_mode: "HTML",
     protect_content: !isMember,
     reply_markup: { inline_keyboard: fullKeyboard },
   });
+
+  if (isFirstAccess) {
+    sendUnlockReaction(ctx, series, user, sent.message_id);
+  }
 
   if (!isMember && isFirstAccess) {
     user.accessCount++;
@@ -200,7 +191,8 @@ export async function handleStart(ctx) {
   }
 
   const userId = ctx.message.from.id;
-  const payload = ctx.startPayload;
+  const referrerId = parseReferrer(ctx.startPayload);
+  const payload = referrerId ? "" : ctx.startPayload;
   const userFirstName = ctx.message.from.first_name;
   const userUsername = ctx.message.from.username || "";
   const limit = parseInt(process.env.LIMIT) || 2;
@@ -209,9 +201,17 @@ export async function handleStart(ctx) {
     userId === parseInt(process.env.ADMIN_ID);
 
   try {
-    const isMember = await checkUserMembership(userId);
-
-    let user = await User.findOne({ telegramId: userId });
+    const [isMember, foundUser] = await Promise.all([
+      checkUserMembership(userId),
+      User.findOne({ telegramId: userId }),
+    ]);
+    let user = foundUser;
+    // Qaytib kelgan user yana tavsiya olishi kerak
+    if (user && (user.inActive || user.leftTheBot)) {
+      user.inActive = false;
+      user.leftTheBot = false;
+      await user.save();
+    }
     if (!user) {
       user = new User({
         telegramId: userId,
@@ -221,7 +221,15 @@ export async function handleStart(ctx) {
         inActive: false,
         savedMovies: [],
       });
+      // Faqat yangi user taklif hisoblanadi; o'zini o'zi taklif qilolmaydi
+      if (referrerId && referrerId !== String(userId) && (await User.exists({ telegramId: referrerId }))) {
+        user.referredBy = referrerId;
+      }
       await user.save();
+    }
+
+    if (isMember && user.referredBy && !user.referralConfirmed) {
+      await confirmReferral(ctx.telegram, userId);
     }
 
     if (!isMember && user.accessCount >= limit) {
@@ -231,6 +239,9 @@ export async function handleStart(ctx) {
     if (payload) {
       const movie = await Movie.findById(payload);
       if (movie) {
+        if (!(await allowContent(ctx, user, movie._id, isAdmin))) {
+          return;
+        }
         const userIdStr = userId.toString();
         const hasAccessedBefore = movie.accessedBy.includes(userIdStr);
         return sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, isAdmin);
@@ -238,6 +249,9 @@ export async function handleStart(ctx) {
 
       const series = await Series.findById(payload);
       if (series) {
+        if (!(await allowContent(ctx, user, series._id, isAdmin))) {
+          return;
+        }
         const userIdStr = userId.toString();
         const hasAccessedBefore = series.accessedBy?.includes(userIdStr);
         return sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore, isAdmin);

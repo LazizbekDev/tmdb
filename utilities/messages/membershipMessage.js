@@ -16,9 +16,9 @@ export function softJoinText() {
 
 You just opened curated content from our private cinema library.
 
-Join the official channel to keep unlimited access, save titles to your watchlist, and never miss new releases.
+Join the official channel to keep watching every day, save titles to your watchlist, and never miss new releases.
 
-<i>One tap — full library unlocked.</i>`;
+<i>One tap — the library opens up.</i>`;
 }
 
 export function hardGateText(limit = freeLimit()) {
@@ -26,7 +26,7 @@ export function hardGateText(limit = freeLimit()) {
 
 You've used your <b>${limit}</b> free unlock${limit === 1 ? "" : "s"}.
 
-Join our official channel to unlock the full premium archive — movies, series, watchlist, and new releases without limits.
+Join our official channel to unlock the full premium archive — movies, series, watchlist, and new releases, with a daily allowance.
 
 <i>It takes a second. The library stays yours.</i>`;
 }

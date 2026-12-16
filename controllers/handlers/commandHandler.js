@@ -10,6 +10,7 @@ import { settingsText, buildSettingsKeyboard } from "#utilities/messages/setting
 import { buildStatsReport, formatStatsMessage } from "#utilities/stats/index.js";
 import { checkUserMembership } from "#controllers/start.js";
 import { helpText, helpKeyboard } from "#utilities/messages/helpMessage.js";
+import { sendReferralPage } from "#utilities/referralPage.js";
 
 export function handleCommands(bot) {
   bot.command("help", async (ctx) => {
@@ -30,6 +31,16 @@ export function handleCommands(bot) {
       console.error("Error in /help command:", error);
       await ctx.reply("An error occurred while opening help.");
       await adminNotifier(bot, error, ctx, "Help command error");
+    }
+  });
+
+  bot.command("invite", async (ctx) => {
+    try {
+      await sendReferralPage(ctx);
+    } catch (error) {
+      console.error("Error in /invite command:", error);
+      await ctx.reply("An error occurred while opening your invites.");
+      await adminNotifier(bot, error, ctx, "Invite command error");
     }
   });
 

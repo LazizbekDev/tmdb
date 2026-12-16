@@ -63,7 +63,17 @@ const userSchema = new mongoose.Schema({
         type: [String],
         default: [],
     },
+    // Quyidagilarda default yo'q: eski hujjatlarni save() qilganda ustidan yozilmasin
+    referredBy: { type: String }, // taklif qilgan userning telegramId'si
+    referralConfirmed: { type: Boolean }, // kanalga qo'shilgach true, chiqsa false
+    referralConfirmedAt: { type: Date }, // birinchi tasdiqlangan vaqt
+    dailyDate: { type: String },
+    dailyContent: { type: [String], default: undefined }, // bugun berilgan kontentlar
 });
+
+userSchema.index({ lastAccessed: -1 }); // admin user ro'yxati uchun
+
+userSchema.index({ referredBy: 1, referralConfirmed: 1 });
 
 const User = mongoose.model("User", userSchema);
 

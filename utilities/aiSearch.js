@@ -1,6 +1,6 @@
 import fetch from "node-fetch";
+import { GROQ_URL, groqModelParams } from "#utilities/groqModel.js";
 
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 export async function getAiSuggestions(query) {
   try {
@@ -11,7 +11,7 @@ export async function getAiSuggestions(query) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        ...groqModelParams(),
         messages: [
           {
             role: "system",
@@ -28,7 +28,7 @@ export async function getAiSuggestions(query) {
     });
 
     if (!response.ok) {
-      throw new Error(`Groq API error: ${response.statusText}`);
+      throw new Error(`Groq API error: ${response.status} ${await response.text()}`);
     }
 
     const data = await response.json();
@@ -53,7 +53,7 @@ export async function generateMediaInfoWithAI(title, isSeries = false) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        ...groqModelParams(),
         messages: [
           {
             role: "system",
@@ -84,7 +84,7 @@ Important:
     });
 
     if (!response.ok) {
-      throw new Error(`Groq API error: ${response.statusText}`);
+      throw new Error(`Groq API error: ${response.status} ${await response.text()}`);
     }
 
     const data = await response.json();

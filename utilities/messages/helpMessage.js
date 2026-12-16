@@ -1,9 +1,11 @@
 import { joinKeyboard } from "#utilities/messages/membershipMessage.js";
+import { baseDailyLimit } from "#utilities/dailyLimit.js";
 
 const freeLimit = () => parseInt(process.env.LIMIT, 10) || 2;
 
 export function helpText({ botUsername, channelUsername, isMember }) {
   const limit = freeLimit();
+  const daily = baseDailyLimit();
 
   return `<b>How to use this bot</b>
 
@@ -26,9 +28,10 @@ This is a <b>premium cinema archive</b> — curated movies and series delivered 
 ──────────────────
 <b>Access</b>
 ${isMember
-    ? "• You have full access as a channel member."
+    ? `• Channel members get <b>${daily}</b> titles a day.
+• /invite — each friend who joins the channel raises your limit.`
     : `• Guests get <b>${limit}</b> free unlock${limit === 1 ? "" : "s"}.
-• Join <a href="https://t.me/${channelUsername}">@${channelUsername}</a> for unlimited access, watchlist, and new releases.`}
+• Join <a href="https://t.me/${channelUsername}">@${channelUsername}</a> for <b>${daily}</b> titles a day, watchlist, and new releases.`}
 
 ──────────────────
 <b>Need something else?</b>

@@ -15,15 +15,19 @@ export async function recordMovieAccess({ content, user, from, ctx, contentType 
   content.accessedBy = content.accessedBy || [];
   content.accessedBy.push(userIdStr);
   content.views = (content.views || 0) + 1;
-  await content.save();
+  const writes = [
+    content.save(),
+    AccessLog.create({ contentType, userId: userIdStr, contentId: content._id }),
+  ];
 
   if (contentType === "Movie") {
     user.accessedMovies = user.accessedMovies || [];
     user.accessedMovies.push(content._id);
-    await user.save();
+    writes.push(user.save());
   }
 
-  await AccessLog.create({ contentType, userId: userIdStr, contentId: content._id });
-  await notifyAdminContentAccessed(ctx, from, content, contentType);
+  await Promise.all(writes);
+  // Admin xabari foydalanuvchini kuttirmasin (xatoni o'zi ushlaydi)
+  notifyAdminContentAccessed(ctx, from, content, contentType);
   return true;
 }

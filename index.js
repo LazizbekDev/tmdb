@@ -25,7 +25,10 @@ app.listen(PORT, async () => {
 
     const bot = await setupBot();
     setupCronJobs(bot);
-    await bot.launch();
+    // chat_member sukut bo'yicha kelmaydi, ro'yxatda aniq so'rash kerak
+    await bot.launch({
+      allowedUpdates: ["message", "callback_query", "inline_query", "my_chat_member", "chat_member"],
+    });
     console.log("🚀 Bot launched");
   } catch (err) {
     console.error("❌ Server initialization error:", err);

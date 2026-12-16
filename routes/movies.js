@@ -34,7 +34,7 @@ export default function setupRoutes(app) {
   // Barcha filmlarni olish
   app.get("/api/movies", async (req, res) => {
     try {
-      const movies = await Movie.find();
+      const movies = await Movie.find().lean();
       res.json(movies);
     } catch (err) {
       console.error("Filmlarni olishda xato:", err);
@@ -45,7 +45,7 @@ export default function setupRoutes(app) {
   // Bitta filmni ID bo‘yicha olish
   app.get("/api/movies/:id", async (req, res) => {
     try {
-      const movie = await Movie.findById(req.params.id);
+      const movie = await Movie.findById(req.params.id).lean();
       if (!movie) {
         return res.status(404).json({ error: "Film topilmadi" });
       }
@@ -65,7 +65,7 @@ app.get("/api/recommendations/:id", async (req, res) => {
     }
 
     // Fetch the movie
-    const movie = await Movie.findById(req.params.id);
+    const movie = await Movie.findById(req.params.id).select("keywords").lean();
     if (!movie) {
       console.log("Movie not found for ID:", req.params.id);
       return res.status(404).json({ error: "Movie not found" });

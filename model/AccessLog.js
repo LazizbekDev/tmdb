@@ -7,4 +7,6 @@ const accessLogSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+accessLogSchema.index({ createdAt: -1 }); // trending va statistika uchun
+
 export default mongoose.model("AccessLog", accessLogSchema);

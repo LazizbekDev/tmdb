@@ -1,8 +1,9 @@
+import { lastSearch } from "#utilities/searchState.js";
 import UserSubmission from "#model/FilmRequest.js";
 import Movie from "#model/MovieModel.js";
 import Series from "#model/SeriesModel.js";
 import { adminNotifier } from "#utilities/admin_notifier.js";
-import { cleanText, handlePagination } from "#utilities/utilities.js";
+import { cleanText, handlePagination, buildGenreRegex } from "#utilities/utilities.js";
 import toAdmin from "#controllers/feedback/toAdmin.js";
 import saveSeries from "#controllers/series/saveSeries.js";
 import saveNewSeason from "#controllers/series/seasons/saveSeason.js";
@@ -321,13 +322,14 @@ async function searchAndReply(ctx, messageText, bot) {
       ],
     };
 
-    const [movies, seriesList] = await Promise.all([
-      Movie.find(query).select("name caption keywords").lean(),
-      Series.find(query).select("name caption keywords").lean(),
+    const [hasMovie, hasSeries] = await Promise.all([
+      Movie.exists(query),
+      Series.exists(query),
     ]);
 
     // If direct matches are found → paginate results
-    if (movies.length > 0 || seriesList.length > 0) {
+    if (hasMovie || hasSeries) {
+      lastSearch.set(ctx.from.id, query);
       await handlePagination(ctx, bot, page, Movie, Series, limit, query);
       return;
     }
@@ -344,31 +346,33 @@ async function searchAndReply(ctx, messageText, bot) {
         }))
       };
 
-      const [aiMovies, aiSeries] = await Promise.all([
-        Movie.find(aiTitleQuery).select("name caption keywords").lean(),
-        Series.find(aiTitleQuery).select("name caption keywords").lean(),
-      ]);
+      // bo'sh $or MongoDB'da xato beradi
+      const [aiMovie, aiSeries] = aiData.titles.length
+        ? await Promise.all([Movie.exists(aiTitleQuery), Series.exists(aiTitleQuery)])
+        : [null, null];
 
-      if (aiMovies.length > 0 || aiSeries.length > 0) {
+      if (aiMovie || aiSeries) {
         await ctx.reply(`✨ We don't have exactly what you're looking for, but you might like these:`);
+        lastSearch.set(ctx.from.id, aiTitleQuery);
         await handlePagination(ctx, bot, page, Movie, Series, limit, aiTitleQuery);
         return;
       }
 
       // 2. If no title matches, try searching by genres suggested by AI
-      if (aiData.genres.length > 0) {
-        const genreRegex = new RegExp(aiData.genres.join("|"), "i");
+      const genreRegex = buildGenreRegex(aiData.genres);
+      if (genreRegex) {
         const aiGenreQuery = {
           cleanedKeywords: { $regex: genreRegex }
         };
 
-        const [genreMovies, genreSeries] = await Promise.all([
-          Movie.find(aiGenreQuery).select("name caption keywords").limit(10).lean(),
-          Series.find(aiGenreQuery).select("name caption keywords").limit(10).lean(),
+        const [genreMovie, genreSeries] = await Promise.all([
+          Movie.exists(aiGenreQuery),
+          Series.exists(aiGenreQuery),
         ]);
 
-        if (genreMovies.length > 0 || genreSeries.length > 0) {
+        if (genreMovie || genreSeries) {
           await ctx.reply(`🎬 We couldn't find that specific movie, but here are some similar ones in the same genres:`);
+          lastSearch.set(ctx.from.id, aiGenreQuery);
           await handlePagination(ctx, bot, page, Movie, Series, limit, aiGenreQuery);
           return;
         }

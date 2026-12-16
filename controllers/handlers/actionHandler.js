@@ -1,3 +1,8 @@
+import { lastSearch } from "#utilities/searchState.js";
+import { sendUnlockReaction } from "#utilities/aiReaction.js";
+import { allowContent } from "#utilities/dailyLimit.js";
+import { confirmReferral } from "#utilities/referral.js";
+import { sendReferralPage } from "#utilities/referralPage.js";
 import Movie from "#model/MovieModel.js";
 import Series from "#model/SeriesModel.js";
 import User from "#model/User.js";
@@ -111,23 +116,19 @@ export function handleActionButtons(bot) {
       const page = parseInt(ctx.match[1], 10);
       const sortType = ctx.match[2] || "new";
       const cleanedText = ctx.session.query;
+      const query = lastSearch.get(ctx.from.id) || (cleanedText && {
+        $or: [
+          { cleanedName: { $regex: cleanedText, $options: "i" } },
+          { cleanedKeywords: { $regex: cleanedText, $options: "i" } },
+        ],
+      });
 
-      if (!cleanedText) {
-        console.log("🚫 Sessiyada qidiruv so‘zi topilmadi");
+      if (!query) {
         await ctx.reply(
           "Search term not found in session. Please try again."
         );
         return;
       }
-
-      // console.log(`🔍 Search list page: ${cleanedText}`);
-
-      const query = {
-        $or: [
-          { cleanedName: { $regex: cleanedText, $options: "i" } },
-          { cleanedKeywords: { $regex: cleanedText, $options: "i" } },
-        ],
-      };
 
       await handlePagination(
         ctx,
@@ -186,6 +187,7 @@ export function handleActionButtons(bot) {
           { new: true }
         );
 
+        await confirmReferral(ctx.telegram, userId);
         await ctx.answerCbQuery("Verified.");
         try {
           await ctx.editMessageText(
@@ -282,6 +284,11 @@ export function handleActionButtons(bot) {
         inline_keyboard: [[{ text: "❌ End Chat", callback_data: "end_chat" }]]
       }
     });
+  });
+
+  bot.action("referral_info", async (ctx) => {
+    await ctx.answerCbQuery();
+    await sendReferralPage(ctx);
   });
 
   bot.action("close_user_list", async (ctx) => {
@@ -408,6 +415,10 @@ export function handleActionButtons(bot) {
         return sendHardGate(ctx, limit);
       }
 
+      if (!(await allowContent(ctx, user, movie._id, isAdmin))) {
+        return;
+      }
+
       const { recordMovieAccess } = await import("#utilities/movieAccess.js");
       const isFirstAccess = await recordMovieAccess({
         content: movie,
@@ -434,6 +445,10 @@ export function handleActionButtons(bot) {
         }
       );
 
+      if (isFirstAccess) {
+        sendUnlockReaction(ctx, movie, user, ctx.callbackQuery.message.message_id);
+      }
+
       if (!isMember && isFirstAccess) {
         user.accessCount++;
         await user.save();
@@ -453,7 +468,7 @@ export function handleActionButtons(bot) {
       const seasonNum = ctx.match[2];
       const episodeNum = ctx.match[3];
 
-      const series = await Series.findById(seriesId);
+      const series = await Series.findById(seriesId).select("-accessedBy").lean();
       if (!series) {return ctx.answerCbQuery("Series not found.");}
 
       const season = series.series.find(s => s.seasonNumber === seasonNum);
@@ -469,7 +484,7 @@ export function handleActionButtons(bot) {
       
       const userId = ctx.from.id;
       const isAdmin = userId === parseInt(process.env.ADMIN_ID) || ctx.from.username?.toLowerCase() === process.env.ADMIN?.toLowerCase();
-      const user = await User.findOne({ telegramId: userId.toString() });
+      const user = await User.findOne({ telegramId: userId.toString() }).select("savedMovies").lean();
       const isInWatchlist = user?.savedMovies?.includes(series._id.toString());
       
       const interactiveKeyboard = await generateInteractiveKeyboard(ctx, series, isInWatchlist, isAdmin);

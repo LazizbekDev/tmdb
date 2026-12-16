@@ -1,25 +1,39 @@
 import fetch from "node-fetch";
+import NodeCache from "node-cache";
 import User from "#model/User.js";
 import startMessages from "#utilities/messages/startMessage.js";
 
-export const checkUserMembership = async (userId) => {
+// Faqat ijobiy natija keshlanadi: kanalga hozirgina qo'shilgan user darhol o'tadi
+const memberCache = new NodeCache({ stdTTL: 300 });
+
+export const isMemberStatus = (member) =>
+    ["member", "administrator", "creator"].includes(member?.status) ||
+    (member?.status === "restricted" && member.is_member === true);
+
+export const setMembershipCache = (userId, isMember) =>
+    isMember ? memberCache.set(Number(userId), true) : memberCache.del(Number(userId));
+
+// true — a'zo, false — a'zo emas, null — aniqlab bo'lmadi (Telegram xatosi)
+export const fetchMembership = async (userId) => {
+    if (memberCache.get(Number(userId))) {
+        return true;
+    }
+
     const response = await fetch(
         `https://api.telegram.org/bot${process.env.BOT_TOKEN}/getChatMember?chat_id=${process.env.ID}&user_id=${userId}`
     );
     const data = await response.json();
 
-    // Handle cases where the user might not exist or isn't in the chat
-    if (!data.result || !data.result.status) {
-        return false;
+    if (!data.result?.status) {
+        return null;
     }
 
-    const status = data.result.status;
-    return (
-        status === "member" ||
-        status === "administrator" ||
-        status === "creator"
-    );
+    const isMember = isMemberStatus(data.result);
+    setMembershipCache(userId, isMember);
+    return isMember;
 };
+
+export const checkUserMembership = async (userId) => (await fetchMembership(userId)) === true;
 
 export const createUserLink = (user) => {
     return `tg://user?id=${user.id}`;

@@ -3,8 +3,31 @@ import SeriesModel from "#model/SeriesModel.js";
 import User from "#model/User.js";
 import { adminNotifier } from "#utilities/admin_notifier.js";
 import { extractGenres } from "#utilities/utilities.js";
+import { isGoneError, removeBlockedUser } from "#utilities/blockedUsers.js";
 
-export const suggestMovie = async (bot, userId) => {
+const shorten = (text = "", max = 700) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+// Avval user janrlaridan, topilmasa eng ko'p ko'rilganlardan (faqat teaser'li)
+async function findSuggestion(excludeIds, genres) {
+  const base = { _id: { $nin: excludeIds }, teaser: { $exists: true, $ne: "" } };
+  const filters = [base];
+  if (genres.length) {
+    const genreRegex = new RegExp(`#(${genres.join("|")})`, "i");
+    filters.unshift({ ...base, keywords: { $elemMatch: { $regex: genreRegex } } });
+  }
+
+  for (const filter of filters) {
+    for (const [type, Model] of [["movie", MovieModel], ["series", SeriesModel]]) {
+      const data = await Model.findOne(filter).sort({ views: -1 }).select("name caption keywords teaser").lean();
+      if (data) {
+        return { type, data };
+      }
+    }
+  }
+  return null;
+}
+
+export const suggestMovie = async (bot, userId, isRetry = false) => {
   try {
     // Foydalanuvchini topish
     const user = await User.findOne({ telegramId: userId });
@@ -13,9 +36,8 @@ export const suggestMovie = async (bot, userId) => {
       return;
     }
 
-    // inActive foydalanuvchilarga tavsiya yuborilmaydi
-    if (user.inActive) {
-      console.log(`🚫 Foydalanuvchi ${userId} inActive holatda, tavsiya yuborilmaydi`);
+    // Admin bloklagan userga tavsiya yuborilmaydi
+    if (user.isBlocked) {
       return;
     }
 
@@ -23,7 +45,6 @@ export const suggestMovie = async (bot, userId) => {
     const suggestedIds = user.suggestedMovies || [];
     const savedIds = user.savedMovies || [];
     const rejectedIds = user.rejectedMovies || [];
-    const excludeIds = [...new Set([...suggestedIds, ...accessedIds, ...rejectedIds])];
 
     // Barcha qiziqarli ID'larni yig'ish (accessed + saved)
     const allInterestIds = [...new Set([...accessedIds, ...savedIds])];
@@ -32,12 +53,12 @@ export const suggestMovie = async (bot, userId) => {
     const interestMovies = await MovieModel.find(
       { _id: { $in: allInterestIds } },
       { keywords: 1 }
-    );
+    ).lean();
 
     const interestSeries = await SeriesModel.find(
       { _id: { $in: allInterestIds } },
       { keywords: 1 }
-    );
+    ).lean();
 
     // Janrlar bo'yicha vaznli hisoblash
     const keywordCount = {};
@@ -59,77 +80,25 @@ export const suggestMovie = async (bot, userId) => {
       .slice(0, 5) // Eng muhim 5 ta janrni olish (ko'proq variant uchun)
       .map(([genre]) => genre);
 
+    // Yangi kontent tugasa, avval tavsiya qilinganlar, keyin ko'rilganlar qayta aylanadi.
+    // "Not for me" deb belgilanganlar hech qachon qaytmaydi.
+    const excludeTiers = [
+      [...suggestedIds, ...accessedIds, ...rejectedIds],
+      [...accessedIds, ...rejectedIds],
+      rejectedIds,
+    ];
+
     let content = null;
-    let attemptCount = 0;
-    const maxAttempts = 5; // Maksimal sinovlar soni
-
-    // Janrlar bo'yicha tavsiya qidirish
-    if (sortedGenres.length) {
-      const genreRegex = new RegExp(`#(${sortedGenres.join("|")})`, "i");
-
-      while (!content && attemptCount < maxAttempts) {
-        // Filmlarni qidirish
-        const movie = await MovieModel.findOne({
-          _id: { $nin: excludeIds },
-          keywords: { $elemMatch: { $regex: genreRegex } },
-          teaser: { $exists: true, $ne: "" } // Teaser borligini tekshirish
-        })
-          .sort({ views: -1 })
-          .select("name caption keywords year rating teaser"); // teaser qo'shildi
-
-        if (movie) {
-          content = { type: "movie", data: movie };
-          break;
-        }
-
-        // Seriallarni qidirish
-        const series = await SeriesModel.findOne({
-          _id: { $nin: excludeIds },
-          keywords: { $elemMatch: { $regex: genreRegex } },
-          teaser: { $exists: true, $ne: "" }
-        })
-          .sort({ views: -1 })
-          .select("name caption keywords year rating teaser");
-
-        if (series) {
-          content = { type: "series", data: series };
-          break;
-        }
-
-        attemptCount++;
-      }
+    let tier = 0;
+    for (; tier < excludeTiers.length && !content; tier++) {
+      content = await findSuggestion(excludeTiers[tier], sortedGenres);
     }
 
-    // Agar janr bo'yicha topilmasa, tasodifiy kontent (lekin teaser bilan)
+    // Katalogda teaser'li mos kontent umuman yo'q
     if (!content) {
-      // Tasodifiy kontent tanlashda ham teaser borligini tekshiramiz
-      const randomMovie = await MovieModel.findOne({
-        _id: { $nin: excludeIds },
-        teaser: { $exists: true, $ne: "" }
-      }).sort({ views: -1 });
-
-      if (randomMovie) {
-        content = { type: "movie", data: randomMovie };
-      } else {
-        const randomSeries = await SeriesModel.findOne({
-          _id: { $nin: excludeIds },
-          teaser: { $exists: true, $ne: "" }
-        }).sort({ views: -1 });
-
-        if (randomSeries) {
-          content = { type: "series", data: randomSeries };
-        }
-      }
-
-      if (!content) {
-        await bot.telegram.sendMessage(
-          userId,
-          "<b>😔 No new recommendations found.</b>\n\nTry exploring our /list to find something you like!",
-          { parse_mode: "HTML" }
-        );
-        return;
-      }
+      return;
     }
+    const recycled = tier > 1;
 
     const item = content.data;
     const genres = extractGenres(item.keywords)
@@ -146,7 +115,7 @@ ${label}
 🎬 <b>${item.name}${extraInfo}</b>
 ${ratingInfo}
 
-${item.caption}
+${shorten(item.caption)}
 
 🎭 <b>Genres:</b> ${genres}
 
@@ -179,23 +148,32 @@ ${item.caption}
       }
     );
 
-    // Tavsiya qilingan kontentni saqlash
-    user.suggestedMovies.push(item._id);
-    await user.save();
-  } catch (error) {
-    await adminNotifier(bot, error, null, "suggestMovie");
-    console.error("Error suggesting movie:", error);
-
-    // Telegram API xatolarini boshqarish
-    if (error.code === 403) {
-      const user = await User.findOne({ telegramId: userId });
-      if (user) {
-        user.inActive = true;
-        await user.save();
-        console.log(`🚫 Foydalanuvchi ${userId} inActive holatga o‘tkazildi (403 xatosi)`);
+    // Tavsiya qilingan kontentni saqlash (aylanish boshlansa tarix yangidan)
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          suggestedMovies: recycled ? [String(item._id)] : [...suggestedIds, String(item._id)],
+          inActive: false,
+          leftTheBot: false,
+        },
       }
-    } else if (error.code === 429) {
-      console.log(`⚠️ Telegram API flood control xatosi, keyinroq qayta urinib ko‘ring`);
+    );
+  } catch (error) {
+    if (isGoneError(error)) {
+      await removeBlockedUser(userId);
+      console.log(`🚫 Foydalanuvchi ${userId} botni bloklagan, bazadan olib tashlandi`);
+      return;
     }
+
+    // Telegram flood control: aytilgan vaqtni kutib, bir marta qayta urinamiz
+    const retryAfter = error.parameters?.retry_after;
+    if (error.code === 429 && retryAfter && !isRetry) {
+      await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
+      return suggestMovie(bot, userId, true);
+    }
+
+    console.error("Error suggesting movie:", error);
+    await adminNotifier(bot, error, null, "suggestMovie");
   }
 };
