@@ -63,6 +63,8 @@ const userSchema = new mongoose.Schema({
         type: [String],
         default: [],
     },
+    // Faqat true bo'lsa captchadan o'tgan. false yoki yo'q (eski userlar) — bot deb hisoblanadi
+    captchaVerified: { type: Boolean },
     // Quyidagilarda default yo'q: eski hujjatlarni save() qilganda ustidan yozilmasin
     referredBy: { type: String }, // taklif qilgan userning telegramId'si
     referralConfirmed: { type: Boolean }, // kanalga qo'shilgach true, chiqsa false

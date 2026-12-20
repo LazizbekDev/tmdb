@@ -37,7 +37,7 @@ export const suggestMovie = async (bot, userId, isRetry = false) => {
     }
 
     // Admin bloklagan userga tavsiya yuborilmaydi
-    if (user.isBlocked) {
+    if (user.isBlocked || user.captchaVerified !== true) {
       return;
     }
 

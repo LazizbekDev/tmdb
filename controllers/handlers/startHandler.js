@@ -12,6 +12,7 @@ import { recordMovieAccess } from "#utilities/movieAccess.js";
 import { allowContent } from "#utilities/dailyLimit.js";
 import { parseReferrer, confirmReferral } from "#utilities/referral.js";
 import { sendUnlockReaction } from "#utilities/aiReaction.js";
+import { isUnverified, rememberStartPayload, sendCaptcha } from "#utilities/captcha.js";
 
 function buildCaption(name, baseCaption, botUsername, similarItems, trendingItems) {
   let newCaption = `🎬 <b>${name.toUpperCase()}</b>\n\n`;
@@ -220,12 +221,19 @@ export async function handleStart(ctx) {
         accessCount: 0,
         inActive: false,
         savedMovies: [],
+        captchaVerified: isAdmin,
       });
       // Faqat yangi user taklif hisoblanadi; o'zini o'zi taklif qilolmaydi
       if (referrerId && referrerId !== String(userId) && (await User.exists({ telegramId: referrerId }))) {
         user.referredBy = referrerId;
       }
       await user.save();
+    }
+
+    // Captchadan o'tmaguncha hech narsa yuborilmaydi va taklif hisoblanmaydi
+    if (!isAdmin && isUnverified(user)) {
+      rememberStartPayload(ctx, payload);
+      return sendCaptcha(ctx);
     }
 
     if (isMember && user.referredBy && !user.referralConfirmed) {

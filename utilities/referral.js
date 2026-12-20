@@ -78,6 +78,7 @@ export async function confirmReferral(telegram, telegramId) {
       telegramId: String(telegramId),
       referredBy: { $exists: true },
       referralConfirmed: { $ne: true },
+      captchaVerified: true,
     },
     // birinchi tasdiqlangan sana saqlanib qoladi: chiqib-qayta kirish yangi kun ochmaydi
     [{ $set: { referralConfirmed: true, referralConfirmedAt: { $ifNull: ["$referralConfirmedAt", "$$NOW"] } } }]

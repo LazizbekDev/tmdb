@@ -74,6 +74,7 @@ export function setupCronJobs(bot) {
           notificationsEnabled: { $ne: false },
           inActive: { $ne: true },
           isBlocked: { $ne: true },
+          captchaVerified: true,
         }).select("telegramId").lean();
         if (!users.length) {
           console.log("No users to suggest movies to.");
@@ -108,6 +109,7 @@ export function setupCronJobs(bot) {
         notificationsEnabled: { $ne: false },
         inActive: { $ne: true },
         isBlocked: { $ne: true },
+        captchaVerified: true,
       }).select("telegramId savedMovies").lean();
 
       for (const user of users) {
