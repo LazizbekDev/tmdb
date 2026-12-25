@@ -1,4 +1,5 @@
 import caption from "#utilities/caption.js";
+import { formatPublishAt } from "#utilities/scheduleParse.js";
 
 function seriesChannelCaption(series) {
   const firstSeason = series.series?.[0];
@@ -58,4 +59,18 @@ export function dueChannelPostQuery(now = new Date()) {
       { channelPostedAt: { $exists: false } },
     ],
   };
+}
+
+// Vaqti kelgan bo'lsa darhol chiqaradi, admin uchun natija matnini qaytaradi.
+// Post ketmasa kontent baribir saqlangan bo'ladi: cron keyinroq qayta urinadi.
+export async function postIfDue(publishAt, post) {
+  if (publishAt.getTime() <= Date.now()) {
+    try {
+      await post();
+      return "📢 Kanalga <b>hozir</b> post qilindi.";
+    } catch (error) {
+      console.error("Channel post failed, cron will retry:", error);
+    }
+  }
+  return `📢 Kanalga <b>${formatPublishAt(publishAt)}</b> da post qilinadi.`;
 }

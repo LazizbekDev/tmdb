@@ -1,16 +1,19 @@
 import search from "#controllers/search.js";
-import { handleActionButtons } from "#controllers/handlers/actionHandler.js";
+import registerCallbacks from "#controllers/callbacks/index.js";
 import { handleTextInput } from "#controllers/handlers/textHandler.js";
 import { handleVideoOrDocument } from "#controllers/handlers/mediaHandler.js";
 import { handleCommands } from "#controllers/handlers/commandHandler.js";
-import { handleCallbackQueries } from "#controllers/handlers/callbackQueryHandler.js";
 import { handleChatMemberUpdates, handleChannelMemberUpdate } from "#controllers/handlers/chatMemberHandler.js";
 import { handleStart } from "#controllers/handlers/startHandler.js";
 import { CAPTCHA_PREFIX, handleCaptchaCallback, isUnverified, sendCaptcha } from "#utilities/captcha.js";
 import { adminCallbackGuard } from "#utilities/adminGuard.js";
+import { errorBoundary } from "#utilities/errorBoundary.js";
 import replyToUser from "#controllers/feedback/replyToUser.js";
 
 export default function setupActions(bot) {
+  // Birinchi turishi shart: quyidagi hamma middleware va handler xatosini ushlaydi
+  bot.use(errorBoundary);
+
   bot.use(async (ctx, next) => {
     const from = ctx.from;
     if (!from) {
@@ -104,9 +107,6 @@ export default function setupActions(bot) {
   // Handle inline queries
   bot.on("inline_query", search);
 
-  // Handle action buttons
-  handleActionButtons(bot);
-
   // return shart: session faqat handler tugagach saqlanadi
   // Handle video and document messages
   bot.on(["video", "document"], (ctx) => {
@@ -117,11 +117,11 @@ export default function setupActions(bot) {
   // Handle text input
   bot.on("text", (ctx) => {
     if (ctx.message.via_bot) {return;}
-    return handleTextInput(ctx, bot);
+    return handleTextInput(ctx);
   });
 
   // Handle callback queries
-  handleCallbackQueries(bot);
+  registerCallbacks(bot);
 
   // Handle chat member updates
   bot.on("my_chat_member", handleChatMemberUpdates);

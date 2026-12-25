@@ -1,5 +1,6 @@
 const channelUsername = () => process.env.CHANNEL_USERNAME;
-const freeLimit = () => parseInt(process.env.LIMIT, 10) || 2;
+// Kanalga a'zo bo'lmaganlarning jami bepul ochishi
+export const freeLimit = () => parseInt(process.env.LIMIT, 10) || 2;
 
 export function joinKeyboard() {
   const channel = channelUsername();

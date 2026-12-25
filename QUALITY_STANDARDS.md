@@ -5,8 +5,9 @@ Yangi va o'zgartirilgan kod uchun majburiy. Eski kod bularning hammasiga hali mo
 ## 1. Ishonchlilik
 
 - Har bir Promise `await`/`return` qilinadi. Fonda ishlaydigan funksiya xatoni o'zi ushlaydi va yonida sababi yoziladi (namuna: `sendUnlockReaction`).
-- Handler xatosi tashqariga chiqmasin: `bot.catch` faqat oxirgi himoya, unda user javobsiz qoladi. `try` handler'ning birinchi qatoridan boshlanadi.
-- Xato ushlanganda log yoziladi va user javobsiz qolmaydi. Bo'sh `catch` faqat sababi izohlangan holda.
+- Handler'da umumiy `try/catch` yozilmaydi: `errorBoundary` log yozadi, userga javob va adminga xabar beradi. API'da shu ishni `route()` va `respond()` qiladi.
+- `try/catch` faqat xatoga aniq javob bo'lganda yoziladi: zaxira natija, userga aniq sabab, siklda qolganlarini davom ettirish, fondagi ish. Kutilmagan xato qayta tashlanadi (`throw`).
+- Xato yutilmaydi: `connect` kabi umumiy funksiya xatoni log qilib davom etmaydi. Bo'sh `catch` faqat sababi izohlangan holda.
 - Har bir `callback_query` ga `answerCbQuery` bilan bir marta javob beriladi.
 - Tashqi so'rov (Groq, Telegram) ishlamay qolsa nima bo'lishi oldindan hal qilinadi.
 
@@ -36,7 +37,7 @@ Yangi va o'zgartirilgan kod uchun majburiy. Eski kod bularning hammasiga hali mo
 ## 5. Kod
 
 - Funksiya bitta ish qiladi. Takror ishlatiladigan mantiq `utilities/` ga chiqadi, uzun matnlar `utilities/messages/` ga.
-- 500 qatorga yaqin fayllarga (`actionHandler.js`, `callbackQueryHandler.js`) yangi mantiq emas, faqat chaqiruv qo'shiladi.
+- Fayl 300 qatordan oshmasin. Yangi tugma `controllers/callbacks/`, yangi qadam `controllers/steps/` dagi mos faylga qo'shiladi, uzun `if/else` yoki `switch` emas.
 - Nomlar inglizcha va tushunarli. Limit va muddatlar nomlangan konstanta yoki env.
 - O'lik kod, izohga olingan bloklar va vaqtinchalik `console.log` qoldirilmaydi.
 - Yangi paket faqat mavjud vosita yetmasa.

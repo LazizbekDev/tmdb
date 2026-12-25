@@ -1,15 +1,7 @@
-import Movie from "#model/MovieModel.js";
-import Series from "#model/SeriesModel.js";
+import { findContentById } from "#utilities/utilities.js";
 
-// utils/updateUtils.js
 export async function getContentById(contentId) {
-  if (!contentId || contentId === 'undefined') {
-    throw new Error("Invalid content ID.");
-  }
-  let content = await Movie.findById(contentId);
-  if (!content) {
-    content = await Series.findById(contentId);
-  }
+  const content = await findContentById(contentId);
   if (!content) {
     throw new Error("Content not found.");
   }

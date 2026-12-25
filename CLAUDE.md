@@ -38,19 +38,22 @@ Avtomatik testlar va build bosqichi yo'q.
 | `index.js` | Express, baza, bot va cron'larni ishga tushiradi |
 | `bot.js` | Session, so'ng handler'larni ulaydi |
 | `controllers/actions.js` | Middleware'lar va handler'lar tartibi (asosiy kirish nuqtasi) |
-| `controllers/handlers/` | start, buyruq, tugma, matn, media, a'zolik |
+| `controllers/handlers/` | start, buyruq, matn, media, a'zolik, onboarding |
+| `controllers/callbacks/` | Tugmalar, mavzu bo'yicha. `index.js` hammasini ulaydi |
+| `controllers/steps/` | `session.step` bo'yicha matn va media qadamlari. `index.js` qadamni topadi |
+| `controllers/textSearch.js`, `controllers/search.js` | Chatdagi va inline qidiruv |
 | `controllers/add_new/`, `controllers/series/` | Admin kontent qo'shishi |
 | `utilities/` | Limit, taklif, captcha, AI, kanal posti, statistika |
 | `utilities/messages/` | Foydalanuvchiga ko'rinadigan matn va klaviaturalar |
 | `model/` | Mongoose modellari |
 | `routes/movies.js` | Sayt va eski katalog paneli uchun API |
-| `routes/admin.js`, `public/admin/` | Boshqaruv paneli (mini app): yopiq API va build'siz sahifa |
+| `routes/admin.js`, `public/admin/` | Boshqaruv paneli (mini app): yopiq API va build'siz sahifa. Bo'limlar `views/` da |
 | `utilities/stats/` | Panel hisob-kitoblari, talab va AI tahlil |
 | `middleware/auth.js` | Admin so'rovini initData orqali tekshirish |
 | `cronJobs.js` | Kanal postlari, tavsiyalar, watchlist eslatmasi |
 | `public/miniapp/` | Netlify'dagi teaser pleyeri |
 
-Yangilanish yo'li: session → blok tekshiruvi → captcha → `/start` → buyruqlar → inline qidiruv → tugmalar → media/matn → qolgan callback'lar.
+Yangilanish yo'li: session → `errorBoundary` → blok tekshiruvi → captcha → `/start` → buyruqlar → inline qidiruv → media/matn → tugmalar.
 
 ## Kod qoidalari
 
@@ -70,8 +73,12 @@ Yangilanish yo'li: session → blok tekshiruvi → captcha → `/start` → buyr
 
 **Callback**
 - `callback_data` 64 baytdan oshmasin.
-- Yangi `bot.action(/.../)` da `^` va `$` ishlat. `callbackQueryHandler.js` da prefikslar tartibi muhim: `save_later_` `save_` dan oldin turadi.
-- Tugma ko'rinmasligi himoya emas. Yangi admin tugmasi `utilities/adminGuard.js` dagi ro'yxatga qo'shiladi. Admin buyruqlari `checkIsAdmin(ctx)` bilan tekshiriladi.
+- Yangi `bot.action(/.../)` da `^` va `$` ishlat, ID uchun `[a-f0-9]{24}`: `save_` va `save_later_` kabi prefikslar shunda to'qnashmaydi. Hech biriga tushmagan tugmaga `callbacks/index.js` bo'sh javob beradi.
+- Tugma ko'rinmasligi himoya emas. `controllers/callbacks/` dagi admin tugmalarini faqat `adminCallbackGuard` tekshiradi. Yangi admin tugmasi `utilities/adminGuard.js` dagi ro'yxatga qo'shiladi. Admin buyruqlari `checkIsAdmin(ctx)` bilan tekshiriladi.
+
+**Xatolar**
+- Handler'da umumiy `try/catch` yozilmaydi: xatoni `utilities/errorBoundary.js` ushlaydi, log yozadi, userga javob va adminga xabar beradi.
+- `await` qilinmagan (fondagi) ish `errorBoundary` ga yetmaydi, u xatoni o'zi ushlashi shart.
 
 **Baza**
 - `telegramId` string. ID ro'yxatlari (`savedMovies`, `accessedBy` va h.k.) ham string.

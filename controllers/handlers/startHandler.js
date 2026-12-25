@@ -1,14 +1,14 @@
+import mongoose from "mongoose";
 import Movie from "#model/MovieModel.js";
-import Series from "#model/SeriesModel.js";
 import User from "#model/User.js";
 import AccessLog from "#model/AccessLog.js";
 import { checkUserMembership, startMessage } from "#controllers/start.js";
 import { startOnboarding } from "#controllers/handlers/onboardingHandler.js";
 import { notifyAdminContentAccessed } from "#utilities/admin_notifier.js";
-import { generateInteractiveKeyboard, extractGenres } from "#utilities/utilities.js";
-import { sendHardGate, sendSoftJoin } from "#utilities/messages/membershipMessage.js";
+import { extractGenres, findContentById, generateInteractiveKeyboard } from "#utilities/utilities.js";
+import { freeLimit, sendHardGate } from "#utilities/messages/membershipMessage.js";
 import { getWeeklyTrendingItems } from "#utilities/trending.js";
-import { recordMovieAccess } from "#utilities/movieAccess.js";
+import { countGuestAccess, recordMovieAccess } from "#utilities/movieAccess.js";
 import { allowContent } from "#utilities/dailyLimit.js";
 import { parseReferrer, confirmReferral } from "#utilities/referral.js";
 import { sendUnlockReaction } from "#utilities/aiReaction.js";
@@ -112,11 +112,7 @@ async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, 
   }
 
   if (!isMember && isFirstAccess) {
-    user.accessCount++;
-    await user.save();
-    if (user.accessCount === 1) {
-      return sendSoftJoin(ctx);
-    }
+    await countGuestAccess(ctx, user);
   }
 }
 
@@ -179,12 +175,34 @@ async function sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore
   }
 
   if (!isMember && isFirstAccess) {
-    user.accessCount++;
-    await user.save();
-    if (user.accessCount === 1) {
-      return sendSoftJoin(ctx);
-    }
+    await countGuestAccess(ctx, user);
   }
+}
+
+async function openSharedContent(ctx, contentId, user, isMember, isAdmin) {
+  // Havolani istalgan odam o'zgartira oladi: noto'g'ri ID xato emas, "topilmadi" hisoblanadi
+  const content = mongoose.isValidObjectId(contentId) ? await findContentById(contentId) : null;
+  if (!content) {
+    return ctx.reply(
+      "<b>⚠️ CONTENT NOT FOUND</b>\n\nSorry, the movie or series you are looking for doesn't exist or has been removed.\n\nTry searching for something else or explore our full library! 🍿",
+      {
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: "🔍 Search Again", switch_inline_query_current_chat: "" }],
+            [{ text: "📜 Browse Movie List", callback_data: "page_1" }],
+          ],
+        },
+      }
+    );
+  }
+
+  if (!(await allowContent(ctx, user, content._id, isAdmin))) {
+    return;
+  }
+  const hasAccessedBefore = content.accessedBy?.includes(String(ctx.from.id));
+  const send = content instanceof Movie ? sendMovieDeepLink : sendSeriesDeepLink;
+  return send(ctx, content, user, isMember, hasAccessedBefore, isAdmin);
 }
 
 export async function handleStart(ctx) {
@@ -197,94 +215,57 @@ export async function handleStart(ctx) {
   const payload = referrerId ? "" : ctx.startPayload;
   const userFirstName = ctx.message.from.first_name;
   const userUsername = ctx.message.from.username || "";
-  const limit = parseInt(process.env.LIMIT) || 2;
   const isAdmin = isAdminFrom(ctx.from);
 
-  try {
-    const [isMember, foundUser] = await Promise.all([
-      checkUserMembership(userId),
-      User.findOne({ telegramId: userId }),
-    ]);
-    let user = foundUser;
-    // Qaytib kelgan user yana tavsiya olishi kerak
-    if (user && (user.inActive || user.leftTheBot)) {
-      user.inActive = false;
-      user.leftTheBot = false;
-      await user.save();
-    }
-    if (!user) {
-      user = new User({
-        telegramId: userId,
-        firstName: userFirstName,
-        username: userUsername,
-        accessCount: 0,
-        inActive: false,
-        savedMovies: [],
-        captchaVerified: isAdmin,
-      });
-      // Faqat yangi user taklif hisoblanadi; o'zini o'zi taklif qilolmaydi
-      if (referrerId && referrerId !== String(userId) && (await User.exists({ telegramId: referrerId }))) {
-        user.referredBy = referrerId;
-      }
-      await user.save();
-    }
-
-    // Captchadan o'tmaguncha hech narsa yuborilmaydi va taklif hisoblanmaydi
-    if (!isAdmin && isUnverified(user)) {
-      rememberStartPayload(ctx, payload);
-      return sendCaptcha(ctx);
-    }
-
-    if (isMember && user.referredBy && !user.referralConfirmed) {
-      await confirmReferral(ctx.telegram, userId);
-    }
-
-    if (!isAdmin && !isMember && user.accessCount >= limit) {
-      return sendHardGate(ctx, limit);
-    }
-
-    if (payload) {
-      const movie = await Movie.findById(payload);
-      if (movie) {
-        if (!(await allowContent(ctx, user, movie._id, isAdmin))) {
-          return;
-        }
-        const userIdStr = userId.toString();
-        const hasAccessedBefore = movie.accessedBy.includes(userIdStr);
-        return sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, isAdmin);
-      }
-
-      const series = await Series.findById(payload);
-      if (series) {
-        if (!(await allowContent(ctx, user, series._id, isAdmin))) {
-          return;
-        }
-        const userIdStr = userId.toString();
-        const hasAccessedBefore = series.accessedBy?.includes(userIdStr);
-        return sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore, isAdmin);
-      }
-
-      return ctx.reply(
-        "<b>⚠️ CONTENT NOT FOUND</b>\n\nSorry, the movie or series you are looking for doesn't exist or has been removed.\n\nTry searching for something else or explore our full library! 🍿",
-        {
-          parse_mode: "HTML",
-          reply_markup: {
-            inline_keyboard: [
-              [{ text: "🔍 Search Again", switch_inline_query_current_chat: "" }],
-              [{ text: "📜 Browse Movie List", callback_data: "page_1" }],
-            ],
-          },
-        }
-      );
-    }
-
-    if (!isAdmin && !user.onboardingCompleted) {
-      return startOnboarding(ctx, user);
-    }
-
-    return await startMessage(ctx);
-  } catch (error) {
-    console.error("❌ Error in handleStart:", error);
-    return ctx.reply("⚠️ Something went wrong. Please try again later.");
+  const [isMember, foundUser] = await Promise.all([
+    checkUserMembership(userId),
+    User.findOne({ telegramId: userId }),
+  ]);
+  let user = foundUser;
+  // Qaytib kelgan user yana tavsiya olishi kerak
+  if (user && (user.inActive || user.leftTheBot)) {
+    user.inActive = false;
+    user.leftTheBot = false;
+    await user.save();
   }
+  if (!user) {
+    user = new User({
+      telegramId: userId,
+      firstName: userFirstName,
+      username: userUsername,
+      accessCount: 0,
+      inActive: false,
+      savedMovies: [],
+      captchaVerified: isAdmin,
+    });
+    // Faqat yangi user taklif hisoblanadi; o'zini o'zi taklif qilolmaydi
+    if (referrerId && referrerId !== String(userId) && (await User.exists({ telegramId: referrerId }))) {
+      user.referredBy = referrerId;
+    }
+    await user.save();
+  }
+
+  // Captchadan o'tmaguncha hech narsa yuborilmaydi va taklif hisoblanmaydi
+  if (!isAdmin && isUnverified(user)) {
+    rememberStartPayload(ctx, payload);
+    return sendCaptcha(ctx);
+  }
+
+  if (isMember && user.referredBy && !user.referralConfirmed) {
+    await confirmReferral(ctx.telegram, userId);
+  }
+
+  if (!isAdmin && !isMember && user.accessCount >= freeLimit()) {
+    return sendHardGate(ctx);
+  }
+
+  if (payload) {
+    return openSharedContent(ctx, payload, user, isMember, isAdmin);
+  }
+
+  if (!isAdmin && !user.onboardingCompleted) {
+    return startOnboarding(ctx, user);
+  }
+
+  return startMessage(ctx);
 }

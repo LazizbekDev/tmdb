@@ -1,5 +1,6 @@
 import AccessLog from "#model/AccessLog.js";
 import { notifyAdminContentAccessed } from "#utilities/admin_notifier.js";
+import { sendSoftJoin } from "#utilities/messages/membershipMessage.js";
 
 /**
  * Records first-time movie/series unlock. Returns whether this was a first access.
@@ -30,4 +31,13 @@ export async function recordMovieAccess({ content, user, from, ctx, contentType 
   // Admin xabari foydalanuvchini kuttirmasin (xatoni o'zi ushlaydi)
   notifyAdminContentAccessed(ctx, from, content, contentType);
   return true;
+}
+
+// A'zo bo'lmagan user birinchi marta ochganda hisoblanadi, birinchisida kanalga taklif qilinadi
+export async function countGuestAccess(ctx, user) {
+  user.accessCount++;
+  await user.save();
+  if (user.accessCount === 1) {
+    await sendSoftJoin(ctx);
+  }
 }

@@ -1,7 +1,6 @@
 import formatList, { generatePaginationButtons } from "#controllers/list/formatList.js";
 import MovieModel from "#model/MovieModel.js";
 import SeriesModel from "#model/SeriesModel.js";
-import { adminNotifier } from "#utilities/admin_notifier.js";
 import { getPaginatedData } from "#utilities/pagination.js";
 import { getLinkedNeighbors } from "#utilities/movieLinks.js";
 import { isAdminFrom } from "#utilities/adminUserSearch.js";
@@ -78,63 +77,51 @@ export const getExtension = (mimeType = "") => {
   return map[mimeType.toLowerCase()] || "mp4"; // default
 };
 
-export const handlePagination = async (ctx, bot, page, Model1 = MovieModel, Model2 = SeriesModel, limit = 10, query = {}, callbackPrefix = "search_list_", headerGenerator = null, sortType = "new") => {
-  try {
-    // Paginated ma'lumotlarni olish
-    const [result1, result2] = await Promise.all([
-      getPaginatedData(Model1, page, limit, query, sortType),
-      getPaginatedData(Model2, page, limit, query, sortType),
-    ]);
+const PAGE_SIZE = 10;
 
-    // Agar hech qanday ma'lumot topilmasa
-    if (result1.data.length === 0 && result2.data.length === 0) {
-      if (ctx.update.callback_query) {
-        await ctx.answerCbQuery("😔 No results appeared!");
-      } else {
-        await ctx.reply("😔 No results appeared!");
-      }
-      return;
-    }
+// Foydalanuvchi turgan sahifasini qayta bossa Telegram shu xatoni beradi: bu oddiy holat
+const isNotModified = (error) =>
+  error?.response?.error_code === 400 && error.response.description?.includes("message is not modified");
 
-    // Umumiy sahifalar sonini hisoblash
-    const totalPages = Math.max(result1.totalPages, result2.totalPages);
-
-    let header = "";
-    if (headerGenerator && page === 1) {
-      header = headerGenerator(result1.totalCount, result2.totalCount);
-    }
-
-    // Kontentni formatlash
-    const content = header + formatList(result1.data, result2.data, page, limit);
-
-    // Pagination tugmalarini yaratish
-    const paginationButtons = generatePaginationButtons(page, totalPages, callbackPrefix, sortType);
-
-    // Xabarni tahrirlash yoki yuborish
-    if (ctx.update.callback_query) {
-      await ctx.editMessageText(content || "No content available for this page.", {
-        parse_mode: "HTML",
-        reply_markup: { inline_keyboard: paginationButtons },
-      });
-      await ctx.answerCbQuery();
-    } else {
-      await ctx.replyWithHTML(content || "No content available for this page.", {
-        reply_markup: { inline_keyboard: paginationButtons },
-      });
-    }
-  } catch (error) {
-    // Telegram: foydalanuvchi allaqachon shu sahifada tursa va qayta bosganda "message is not modified" xatosi keladi.
-    // Bu oddiy holat — xato sifatida emas, shunchaki callbackga javob berib chiqamiz.
-    if (error?.response?.error_code === 400 && error?.response?.description?.includes("message is not modified")) {
-      if (ctx.update.callback_query) {
-        await ctx.answerCbQuery();
-      }
-      return;
-    }
-    console.error("Error in pagination:", error);
-    await ctx.reply("An error occurred while processing your request.");
-    await adminNotifier(bot, error, ctx, "Pagination error");
+async function sendPage(ctx, text, keyboard) {
+  const options = { parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard } };
+  if (!ctx.callbackQuery) {
+    await ctx.reply(text, options);
+    return;
   }
+  try {
+    await ctx.editMessageText(text, options);
+  } catch (error) {
+    if (!isNotModified(error)) {
+      throw error;
+    }
+  }
+  await ctx.answerCbQuery();
+}
+
+export const handlePagination = async (
+  ctx,
+  page,
+  { query = {}, prefix = "search_list_", header = null, sort = "new" } = {}
+) => {
+  const [movies, series] = await Promise.all([
+    getPaginatedData(MovieModel, page, PAGE_SIZE, query, sort),
+    getPaginatedData(SeriesModel, page, PAGE_SIZE, query, sort),
+  ]);
+
+  if (movies.data.length === 0 && series.data.length === 0) {
+    const text = "😔 No results appeared!";
+    await (ctx.callbackQuery ? ctx.answerCbQuery(text) : ctx.reply(text));
+    return;
+  }
+
+  const headerText = header && page === 1 ? header(movies.totalCount, series.totalCount) : "";
+  const totalPages = Math.max(movies.totalPages, series.totalPages);
+  await sendPage(
+    ctx,
+    headerText + formatList(movies.data, series.data, page, PAGE_SIZE),
+    generatePaginationButtons(page, totalPages, prefix, sort)
+  );
 };
 
 export const sendJoinWarning = async (ctx) => {
@@ -233,13 +220,7 @@ export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAd
 
 export const checkIsAdmin = (ctx) => isAdminFrom(ctx.from);
 
-export const findContentById = async (Movie, Series, id) => {
-  let content = await Movie.findById(id);
-  if (!content) {
-    content = await Series.findById(id);
-  }
-  return content;
-};
+export const findContentById = async (id) => (await MovieModel.findById(id)) || SeriesModel.findById(id);
 
 export const getWatchlistToggleButton = (movieId, isAdded) => {
   return {

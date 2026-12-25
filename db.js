@@ -1,12 +1,8 @@
 import mongoose from "mongoose";
 
+// Xato chaqiruvchiga chiqadi: bazasiz bot ishga tushmasligi kerak (index.js)
 export const connect = async (URI) => {
-  try {
-    const res = await mongoose.connect(URI);
-
-    console.log(`DB connected to: ${res.connection.host}`);
-    return res.connection;
-  } catch (err) {
-    console.error("Database connection error:", err);
-  }
+  const { connection } = await mongoose.connect(URI);
+  console.log(`DB connected to: ${connection.host}`);
+  return connection;
 };

@@ -7,164 +7,123 @@ import { suggestMovie } from "#controllers/suggestion.js";
 import { isGoneError, removeBlockedUser } from "#utilities/blockedUsers.js";
 import { dueChannelPostQuery, postMovieToChannel, postSeriesToChannel } from "#utilities/channelPost.js";
 
+const HOUR_MS = 60 * 60 * 1000;
+const SUGGESTION_INTERVAL_MS = 7 * 24 * HOUR_MS;
+const SEND_DELAY_MS = 50; // Telegram limiti
+
+const REACHABLE = {
+  notificationsEnabled: { $ne: false },
+  inActive: { $ne: true },
+  isBlocked: { $ne: true },
+  captchaVerified: true,
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Cron vazifasini hech kim kutmaydi, shuning uchun xato shu yerda ushlanadi
+function schedule(expression, name, job) {
+  cron.schedule(expression, async () => {
+    try {
+      await job();
+    } catch (error) {
+      console.error(`❌ Cron "${name}" failed:`, error);
+    }
+  });
+}
+
+// Bittasidagi xato qolganlarini to'xtatmaydi
+async function forEachItem(items, name, work) {
+  for (const item of items) {
+    try {
+      await work(item);
+    } catch (error) {
+      console.error(`❌ Cron "${name}" failed for ${item.telegramId || item._id}:`, error);
+    }
+  }
+}
+
+async function publishDuePosts(telegram) {
+  const query = dueChannelPostQuery(new Date());
+  const [movies, seriesList] = await Promise.all([Movie.find(query), Series.find(query)]);
+
+  const publishWith = (post) => async (content) => {
+    await post(telegram, content);
+    await telegram.sendMessage(process.env.ADMIN_ID, `📢 Kanalga post qilindi: <b>${content.name}</b>`, {
+      parse_mode: "HTML",
+    });
+  };
+  await forEachItem(movies, "channel posts", publishWith(postMovieToChannel));
+  await forEachItem(seriesList, "channel posts", publishWith(postSeriesToChannel));
+}
+
+async function sendWeeklySuggestions(bot) {
+  const now = new Date();
+  const log = await SuggestionLog.findOne();
+  if (!log) {
+    await SuggestionLog.create({ lastRun: now });
+    return;
+  }
+  // 1 soatlik zaxira: aks holda millisekund farqi tufayli 8-kunga surilib ketadi
+  if (now - new Date(log.lastRun) < SUGGESTION_INTERVAL_MS - HOUR_MS) {
+    return;
+  }
+
+  const users = await User.find(REACHABLE).select("telegramId").lean();
+  if (!users.length) {
+    return;
+  }
+  await forEachItem(users, "suggestions", async ({ telegramId }) => {
+    await suggestMovie(bot, telegramId);
+    await sleep(SEND_DELAY_MS);
+  });
+
+  log.lastRun = now;
+  await log.save();
+  console.log(`✅ Suggestions sent to ${users.length} users.`);
+}
+
+async function sendWatchlistReminder(telegram, { telegramId, savedMovies }) {
+  const contentId = savedMovies[Math.floor(Math.random() * savedMovies.length)];
+  const content =
+    (await Movie.findById(contentId).select("name").lean()) ||
+    (await Series.findById(contentId).select("name").lean());
+  if (!content) {
+    return;
+  }
+
+  const text = `🍿 <b>Don't forget your watchlist!</b>\n\nYou saved <b>${content.name}</b> a while ago. Want to watch it now?\n\n🎬 <i>Tap the button below to start!</i>`;
+  try {
+    await telegram.sendMessage(telegramId, text, {
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "▶️ Watch Now", url: `https://t.me/${process.env.BOT_USERNAME}?start=${content._id}` }],
+          [{ text: "📜 See Full Watchlist", callback_data: "watch_list_1" }],
+        ],
+      },
+    });
+  } catch (error) {
+    if (!isGoneError(error)) {
+      throw error;
+    }
+    await removeBlockedUser(telegramId);
+  }
+}
+
+async function sendWatchlistReminders(telegram) {
+  const users = await User.find({ ...REACHABLE, savedMovies: { $exists: true, $not: { $size: 0 } } })
+    .select("telegramId savedMovies")
+    .lean();
+  await forEachItem(users, "watchlist reminders", async (user) => {
+    await sendWatchlistReminder(telegram, user);
+    await sleep(SEND_DELAY_MS);
+  });
+  console.log(`✅ Watchlist reminders processed for ${users.length} users.`);
+}
+
 export function setupCronJobs(bot) {
-  cron.schedule("* * * * *", async () => {
-    try {
-      const now = new Date();
-      const query = dueChannelPostQuery(now);
-      const [movies, seriesList] = await Promise.all([
-        Movie.find(query),
-        Series.find(query),
-      ]);
-
-      for (const movie of movies) {
-        try {
-          await postMovieToChannel(bot.telegram, movie);
-          await bot.telegram.sendMessage(
-            process.env.ADMIN_ID,
-            `📢 Kanalga post qilindi: <b>${movie.name}</b>`,
-            { parse_mode: "HTML" }
-          );
-        } catch (err) {
-          console.error(`❌ Scheduled movie post failed (${movie._id}):`, err);
-        }
-      }
-
-      for (const series of seriesList) {
-        try {
-          await postSeriesToChannel(bot.telegram, series);
-          await bot.telegram.sendMessage(
-            process.env.ADMIN_ID,
-            `📢 Kanalga post qilindi: <b>${series.name}</b>`,
-            { parse_mode: "HTML" }
-          );
-        } catch (err) {
-          console.error(`❌ Scheduled series post failed (${series._id}):`, err);
-        }
-      }
-    } catch (err) {
-      console.error("❌ Scheduled channel post job failed:", err);
-    }
-  });
-
-  // Har 3 kunda film tavsiya qilish
-  cron.schedule("0 13 * * *", async () => {
-    console.log("⏰ Checking if it's time to suggest movies...");
-
-    try {
-      let log = await SuggestionLog.findOne();
-
-      const now = new Date();
-
-      if (!log) {
-        log = new SuggestionLog({ lastRun: now });
-        await log.save();
-        console.log("✅ First time setup. Log created.");
-        return;
-      }
-
-      const sevenDays = 7 * 24 * 60 * 60 * 1000;
-      const lastRunDate = new Date(log.lastRun);
-
-      // 1 soatlik zaxira: aks holda millisekund farqi tufayli 8-kunga surilib ketadi
-      if (now - lastRunDate >= sevenDays - 60 * 60 * 1000) {
-        console.log("🎬 Running movie suggestion job...");
-
-        const users = await User.find({
-          notificationsEnabled: { $ne: false },
-          inActive: { $ne: true },
-          isBlocked: { $ne: true },
-          captchaVerified: true,
-        }).select("telegramId").lean();
-        if (!users.length) {
-          console.log("No users to suggest movies to.");
-          return;
-        }
-        for (const user of users) {
-          try {
-            await suggestMovie(bot, user.telegramId);
-            await new Promise((resolve) => setTimeout(resolve, 50));
-          } catch (err) {
-            console.error(`❌ Error for ${user.telegramId}:`, err);
-          }
-        }
-
-        log.lastRun = now;
-        await log.save();
-        console.log("✅ Suggestions sent and log updated.");
-      } else {
-        console.log("⏳ Less than 1 week since last run. Skipping...");
-      }
-    } catch (err) {
-      console.error("❌ Cron job failed:", err);
-    }
-  });
-
-  // Watchlist Reminders (Every 3 days at 15:00)
-  cron.schedule("0 15 */3 * *", async () => {
-    console.log("⏰ Running watchlist reminder job...");
-    try {
-      const users = await User.find({
-        savedMovies: { $exists: true, $not: { $size: 0 } },
-        notificationsEnabled: { $ne: false },
-        inActive: { $ne: true },
-        isBlocked: { $ne: true },
-        captchaVerified: true,
-      }).select("telegramId savedMovies").lean();
-
-      for (const user of users) {
-        try {
-          const randomId = user.savedMovies[Math.floor(Math.random() * user.savedMovies.length)];
-          const movie =
-            (await Movie.findById(randomId).select("name").lean()) ||
-            (await Series.findById(randomId).select("name").lean());
-
-          if (movie) {
-            await bot.telegram.sendMessage(
-              user.telegramId,
-              `🍿 <b>Don't forget your watchlist!</b>\n\nYou saved <b>${movie.name}</b> a while ago. Want to watch it now?\n\n🎬 <i>Tap the button below to start!</i>`,
-              {
-                parse_mode: "HTML",
-                reply_markup: {
-                  inline_keyboard: [
-                    [{ text: "▶️ Watch Now", url: `https://t.me/${process.env.BOT_USERNAME}?start=${movie._id}` }],
-                    [{ text: "📜 See Full Watchlist", callback_data: "watch_list_1" }]
-                  ]
-                }
-              }
-            );
-          }
-          // Small delay to avoid hitting Telegram limits
-          await new Promise(resolve => setTimeout(resolve, 50));
-        } catch (err) {
-          if (isGoneError(err)) {
-            await removeBlockedUser(user.telegramId);
-          }
-        }
-      }
-      console.log("✅ Watchlist reminders sent.");
-    } catch (err) {
-      console.error("❌ Watchlist reminder job failed:", err);
-    }
-  });
-
-  // Har 7 minutda health check
-  // cron.schedule("*/7 * * * *", async () => {
-  //   try {
-  //     if (!process.env.URL) {
-  //       console.warn("⚠️ No URL set in .env file for health check");
-  //       return;
-  //     }
-  //     const response = await axios.get(process.env.URL);
-  //     console.log(
-  //       `[${new Date().toLocaleString()}] Health Check:`,
-  //       response.data
-  //     );
-  //   } catch (error) {
-  //     console.error(
-  //       `[${new Date().toLocaleString()}] Bot Health Check Failed!`,
-  //       error.message
-  //     );
-  //   }
-  // });
+  schedule("* * * * *", "channel posts", () => publishDuePosts(bot.telegram));
+  // Har kuni tekshiriladi, 7 kunda bir yuboriladi
+  schedule("0 13 * * *", "suggestions", () => sendWeeklySuggestions(bot));
+  schedule("0 15 */3 * *", "watchlist reminders", () => sendWatchlistReminders(bot.telegram));
 }
