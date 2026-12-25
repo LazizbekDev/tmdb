@@ -169,3 +169,8 @@ dist
 .pnp.\*
 
 .cleanup-progress
+
+# macOS va JetBrains
+
+.DS_Store
+.idea/

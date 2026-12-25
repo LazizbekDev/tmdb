@@ -29,6 +29,13 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: tozalash
+
+- **Qilindi:** ulanmagan eski fayllar (`add_new/info.js`, `add_new/teaser.js`, `series/title.js`, `series/teaser.js`) va faqat ular yoqadigan `awaitingSeriesFiles` qadami o'chirildi. `.DS_Store` va `.idea` repodan chiqarilib, `.gitignore` ga yozildi. `LIMIT` `example.env` ga qo'shildi.
+- **Tekshirildi:** lint, `npm test`, soxta Telegram bilan serial qo'shish oqimi boshidan oxirigacha.
+- **Tekshirilmadi:** haqiqiy bot.
+- **Qoldi:** deploy.
+
 ### 2026-12-25: mavjud bo'lmagan sana
 
 - **Qilindi:** `parseScheduleInput` yo'q sanani (`31.02`, `2026-13-45`) rad etadi, admin "Vaqt formati noto'g'ri" javobini oladi. Avval `31.02` jimgina 3-martga rejalashtirilardi.
@@ -58,11 +65,4 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Qarorlar:** maydonni tozalash uchun bo'sh qiymat ochiq yuboriladi. Lotin harfi ham, raqami ham yo'q nom 400 qaytaradi: qidiruv nomi bo'sh qolib, kino keyin saqlanmay qolardi.
 - **Tekshirildi:** eski va yangi kod lokal MongoDB'da HTTP orqali: yaratish, qisman yangilash, tozalash, bog'lash, eski hujjat, noto'g'ri nom va ruxsatsiz so'rov.
 - **Tekshirilmadi:** haqiqiy sayt panelidan saqlash (kodi bu repoda yo'q).
-- **Qoldi:** deploy.
-
-### 2026-12-25: kalit so'zdagi maxsus belgilar
-
-- **Qilindi:** `utilities/text.js` ga `escapeRegex` qo'shildi. Kino va serial ochish, tavsiya, `/api/recommendations`, "Link sequel" va admin user qidiruvi shundan foydalanadi. Avval `#Sci-Fi(` kabi kalit so'z xato berardi, `#A|B` kabisi esa noto'g'ri kinolarni topardi.
-- **Tekshirildi:** 9 xil belgi 5 ta joyda, eski va yangi kod lokal MongoDB'da; oldingi 1131 ta holat.
-- **Tekshirilmadi:** haqiqiy bot.
 - **Qoldi:** deploy.

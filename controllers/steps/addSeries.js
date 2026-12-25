@@ -1,6 +1,5 @@
 import Series from "#model/SeriesModel.js";
 import episodes from "#controllers/series/episodes.js";
-import saveSeries from "#controllers/series/saveSeries.js";
 import { manualDetailSteps } from "#controllers/steps/manualDetails.js";
 import { generateMediaInfoWithAI } from "#utilities/aiSearch.js";
 import { titlesQuery } from "#utilities/catalogSearch.js";
@@ -25,12 +24,6 @@ async function receiveTeaser(ctx, file) {
   ctx.session.seriesData = { ...ctx.session.seriesData, teaser: file.file_id };
   ctx.session.step = "series_episodes";
   await ctx.reply("Teaser received. Please send the video for Season 1, Episode 1.");
-}
-
-async function finishFiles(ctx, text) {
-  if (text === "Done") {
-    await saveSeries(ctx);
-  }
 }
 
 // Qadam tozalanmaydi: kerakli serial chiqmasa, admin boshqa nom yozib ko'radi
@@ -59,7 +52,6 @@ export const textSteps = {
     reply: "Keywords received. Please send the teaser video.",
   }),
   awaitingSeriesForNewSeason: chooseSeriesForNewSeason,
-  awaitingSeriesFiles: finishFiles,
 };
 
 export const videoSteps = {
@@ -68,5 +60,4 @@ export const videoSteps = {
   ai_series_episodes: episodes,
   manual_series_episodes: episodes,
   series_episodes: episodes,
-  awaitingSeriesFiles: episodes,
 };
