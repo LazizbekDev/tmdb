@@ -1,6 +1,4 @@
 import UserSubmission from "#model/FilmRequest.js";
-import { senderLabel } from "#utilities/messages/adminMessage.js";
-import { escapeHtml } from "#utilities/text.js";
 
 async function askRequestName(ctx) {
   await ctx.answerCbQuery("We will post it to channel");
@@ -8,7 +6,7 @@ async function askRequestName(ctx) {
   ctx.session.step = "awaitingRequestName";
 }
 
-// Inline qidiruvda topilmagan nom uchun tugma
+// Inline qidiruvda topilmagan nom uchun tugma. Admin so'rovni panelda va kunlik xulosada ko'radi.
 async function submitRequest(ctx) {
   const title = ctx.match[1];
   await UserSubmission.create({
@@ -18,16 +16,6 @@ async function submitRequest(ctx) {
     timestamp: new Date(),
   });
   await ctx.answerCbQuery(`✅ Your request for "${title}" has been submitted successfully!`);
-  await ctx.telegram.sendMessage(
-    process.env.ADMIN_ID,
-    `
-🎥 <b>New Movie/Series Request</b>
-▪️ <b>Requested Item:</b> ${escapeHtml(title)}
-▪️ <b>From User:</b> ${senderLabel(ctx.from)}
-▪️ <b>User ID:</b> <code>${ctx.from.id}</code>
-        `,
-    { parse_mode: "HTML" }
-  );
 }
 
 async function startSupportChat(ctx) {

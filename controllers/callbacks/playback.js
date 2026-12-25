@@ -40,7 +40,7 @@ async function openLinkedMovie(ctx) {
     return;
   }
 
-  const isFirstAccess = await recordMovieAccess({ content: movie, user, from: ctx.from, ctx });
+  const isFirstAccess = await recordMovieAccess({ content: movie, user, from: ctx.from });
   await ctx.answerCbQuery(movie.name);
 
   const isInWatchlist = user.savedMovies?.includes(String(movie._id));

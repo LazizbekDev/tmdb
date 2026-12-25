@@ -50,7 +50,6 @@ async function sendContent(ctx, content, details, { user, isMember, isAdmin }) {
     content,
     user,
     from: ctx.from,
-    ctx,
     contentType: details.contentType,
   });
 

@@ -58,14 +58,10 @@ export function sendMedia(ctx, file, targetId) {
   });
 }
 
+// Admin so'rovni panelda va kunlik xulosada ko'radi
 async function submitRequest(ctx, text) {
   const { id, first_name: name } = ctx.from;
   await UserSubmission.create({ userId: id, name, request: text, timestamp: new Date() });
-  await ctx.telegram.sendMessage(
-    process.env.ADMIN_ID,
-    `👤 <b>Feedback from:</b> ${senderLabel(ctx.from)}\n\n📝 <i>${escapeHtml(text)}</i>\n\nℹ️ to reply: <code>/reply ${id} Thanks for your feedback ☺️</code>`,
-    { parse_mode: "HTML" }
-  );
   delete ctx.session.step;
   await ctx.reply("Thank you! Your request has been submitted.");
 }

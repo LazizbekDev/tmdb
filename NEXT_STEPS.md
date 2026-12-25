@@ -2,20 +2,16 @@
 
 Joriy vazifa bitta bo'ladi. Tugagach o'chiriladi, natijasi HANDOFF.md ga yoziladi va navbatdagi birinchi ish joriy bo'ladi.
 
-## Joriy vazifa: oxirgi tuzatishlarni ishga tushirish
+## Joriy vazifa: qidiruv va admin xabarlarini ishga tushirish
 
-Epizodlar navbati push qilingan. HTML escape, kirillcha qidiruv va kalit so'zdagi maxsus belgilar tayyor. Egasi bajaradi:
+Kod push qilingan. Deploy'dan keyin egasi tekshiradi:
 
-- [ ] Vercel'dagi eski `tmdb-vert` loyihasini repodan uzish (`tmdb-miniapp` qoladi).
-- [ ] Sinov serialiga 5-10 ta videoni birdaniga yuborib, hammasi tartib bilan qo'shilganini tekshirish.
-- [ ] Supportga `a < b & c` deb yozib, adminga yetib kelishini tekshirish.
-- [ ] Bir nechta eski kinoni ochib, tavsifda `<b>` yoki `&amp;` kabi belgilar ko'rinmasligini tekshirish.
-- [ ] Botda `Дюна` deb qidirib ko'rish: inglizcha nomdagi kino yoki "topilmadi" chiqishi kerak, butun katalog emas.
-- [ ] "➕ New season" orqali sinov serialiga yangi fasl qo'shib, uni user sifatida ochib ko'rish.
-- [ ] Istalgan chatda bot orqali katalogda yo'q uzun nomni qidirib, "Send Request" adminga yetib kelishini tekshirish.
-- [ ] Kanalga a'zo va a'zo bo'lmagan akkauntdan havola orqali kino va serial ochib ko'rish.
-- [ ] Kinoda "Liked" bosib, uni qayta ochganda ✓ turishini va panelda soni ko'rinishini tekshirish.
-- [ ] Telegram'da "Watch Teaser" ni ochib, video va dizayn joyida ekanini, "Share Teaser to Story" ishlashini tekshirish.
+- [ ] Botda `Дюна` deb qidirish: bitta xabar chiqadi, u avval "Searching...", keyin ro'yxat bo'ladi.
+- [ ] Shu ro'yxatda "Oldest" yoki "Popular" ni bosish: ro'yxat shu xabarning o'zida almashadi.
+- [ ] Oddiy akkauntdan kino ochish va so'rov yuborish: adminga darhol xabar kelmaydi, so'rov panelning "Talab" bo'limida ko'rinadi.
+- [ ] 20:00 dan keyin (Toshkent) adminga bitta ovozsiz "Kunlik xulosa" kelishi.
+- [ ] Supportga yozilgan xabar adminga avvalgidek darhol kelishi.
+- [ ] Vercel'dagi eski `tmdb-vert` loyihasi repodan uzilganini tasdiqlash (`tmdb-miniapp` qoladi).
 
 ## Navbat
 

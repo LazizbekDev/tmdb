@@ -18,6 +18,7 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 - **Tavsiyalar** har kuni 13:00 da tekshiriladi, 7 kunda bir yuboriladi. Watchlist eslatmasi `*/3` kunlarda 15:00 da. Cron'da timezone berilmagan, server vaqti ishlatiladi.
 - **Kanal posti** `channelPublishAt` bo'yicha har daqiqada tekshiriladi, yuborilgach `channelPostedAt` yoziladi.
 - **Ro'yxat keshi** 1 soat: yangi yoki o'chirilgan kontent ro'yxatda kech aks etadi.
+- **Kunlik xulosa** adminga 20:00 dan keyin (Toshkent) ovozsiz boradi, yangilik bo'lmasa yuborilmaydi. Oxirgi vaqt `AdminDigest` da: server o'sha payt o'chiq bo'lsa, keyingi 15 daqiqalik tekshiruvda ketadi.
 - **Userlar navbati** (`utilities/userQueue.js`) xotirada: bot bitta nusxada ishlashiga tayanadi. Oldingi ish osilib qolsa, navbat 60 soniyadan keyin davom etadi.
 - **Xatolar bitta joyda ushlanadi** (`utilities/errorBoundary.js`). `bot.catch` ga faqat undan tashqaridagi (session, baza) xatolar yetadi.
 - **Baza ulanmasa bot ishga tushmaydi:** jarayon xato bilan to'xtaydi. Avval session'siz ishlab ketar edi.
@@ -30,21 +31,36 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: adminga kelayotgan spam
+
+- **Qilindi:** har bir kontent ochilishi va kino so'rovi uchun alohida admin xabari olib tashlandi, o'rniga kunlik xulosa (`utilities/adminDigest.js`). Bir xil xato soatiga bir marta boradi, keyingisida takrorlar soni yoziladi. Kanal posti haqidagi xabar ovozsiz.
+- **Qarorlar:** ma'lumot yo'qolmaydi: ochishlar `AccessLog` da, so'rovlar panelda. Support xabarlari darhol boradi, chunki odam javob kutadi. Xatolar hisobi xotirada, qayta ishga tushganda nolga tushadi.
+- **Tekshirildi:** `npm test` (`test/adminNotifications.test.js`), soxta Telegram va vaqtinchalik baza bilan.
+- **Tekshirilmadi:** haqiqiy bot, cron'ning o'zi.
+- **Qoldi:** push qilingan, egasi botda tekshiradi (NEXT_STEPS.md).
+
+### 2026-12-25: qidiruv bitta xabarda
+
+- **Qilindi:** chatdagi qidiruv uchta o'rniga bitta xabar qoldiradi: "🔍 Searching..." o'rniga natija, "topilmadi" yoki xato matni yoziladi. Izoh ro'yxatning tepasida turadi, matnlar qisqardi. `handlePagination` ga `reply` parametri qo'shildi.
+- **Qarorlar:** AI nom topganda "aynan siz qidirgani yo'q" deyilmaydi: `Дюна` ga Dune topilganda bu noto'g'ri edi. Izoh saralash yoki sahifa almashganda yo'qoladi. User holat xabarini o'chirgan bo'lsa, natija yangi xabarda keladi.
+- **Tekshirildi:** `npm test` (`test/textSearch.test.js`), soxta Telegram va Groq bilan. Egasi oldingi o'zgarishlarni haqiqiy botda sinab, hammasi ishlaganini aytdi.
+- **Tekshirilmadi:** haqiqiy bot.
+- **Qoldi:** push qilingan, egasi botda tekshiradi (NEXT_STEPS.md).
+
 ### 2026-12-25: teaser pleyeri, epizodsiz serial, jsconfig
 
 - **Qilindi:** `public/miniapp/index.html` dan `style.css` va `app.js` ajratildi. Nomida `%` bor kino teaseri ochiladi (nom ikki marta dekod qilinardi). Epizodi yo'q serial endi kunlik limitdan yemaydi va ko'rish deb sanalmaydi. Birinchi fasli bo'sh serial epizodi bor birinchi fasldan ochiladi. `jsconfig.json` TypeScript 6 ga moslandi.
 - **Qarorlar:** `netlify.toml` o'chirildi: formati noto'g'ri edi va kuchga kirsa, CSS va JS ham `text/html` bo'lib ketardi. HTML turini Netlify o'zi to'g'ri beradi.
 - **Tekshirildi:** pleyer brauzerda eski nusxa bilan 5 holatda; serial 304 holatda (faqat epizodsiz seriallar o'zgardi); `npm test`; `jsconfig` VS Code va Cursor'dagi TypeScript bilan.
-- **Tekshirilmadi:** haqiqiy bot, Telegram ichidagi pleyer.
-- **Qoldi:** botdagi "Watch Teaser" manzili Netlify'dan Vercel'ga o'zgartirildi, Telegram ichida sinash kerak. Eski xabarlardagi tugmalar Netlify'ga olib boradi, u o'chirilmasin.
+- **Tekshirilmadi:** haqiqiy botda epizodsiz serial. Teaser va "Share to Story" Telegram ichida ishladi (egasi tekshirdi).
+- **Qoldi:** botdagi "Watch Teaser" manzili Netlify'dan Vercel'ga o'zgartirildi. Eski xabarlardagi tugmalar Netlify'ga olib boradi, u o'chirilmasin.
 
 ### 2026-12-25: `startHandler.js` bo'lindi
 
 - **Qilindi:** 272 qatorli fayl to'rtga ajratildi: `startHandler.js` (user, captcha, limit), `sharedContent.js` (kino va serialni bitta yo'l bilan yuborish), `utilities/similarContent.js`, `utilities/messages/contentMessage.js`. Xatti-harakat o'zgarmadi.
 - **Qarorlar:** kino va serial orasidagi eski farqlar ataylab saqlandi: a'zo bo'lmagan userga serial doim himoyalangan, kino faqat birinchi ochishda; o'xshash kontent har xil tanlanadi; serial `accessedMovies` ga yozilmaydi.
 - **Tekshirildi:** eski va yangi kod 304 holatda (16 xil user, 19 xil havola): xabarlar, session va baza bir xil. `npm test` (`test/start.test.js`).
-- **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** deploy.
+- **Qoldi:** yo'q, deploy qilingan va egasi botda sinagan.
 
 ### 2026-12-25: "Liked" tugmasi
 
@@ -52,21 +68,4 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **O'zgargan xatti-harakat:** belgilangan tugma qayta bosilsa, xato chiqmaydi. Panelda saqlash va baholar sonidan admin chiqarib tashlandi.
 - **Qarorlar:** ro'yxatga kamida 2 kishi baholagan kontent tushadi. Oldingi "Liked" bosishlar saqlanmagan, hisob deploy'dan boshlanadi. Migratsiya kerak emas.
 - **Tekshirildi:** `npm test` (`test/reactions.test.js`), soxta Telegram bilan `/start` oqimi (kino, serial, maydoni yo'q eski user), brauzerda panel.
-- **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** deploy.
-
-### 2026-12-25: a'zolik so'rovi
-
-- **Qilindi:** `controllers/start.js` dagi `getChatMember` Telegraf mijozi orqali ketadi. Avval Telegram'ga ulanib bo'lmasa, xato matni bilan token server log'iga tushardi.
-- **Qarorlar:** natija o'zgarmadi: Telegram rad etsa `null` (aniqlab bo'lmadi), tarmoq xatosi yuqoriga chiqadi. Egasi: sayt hozircha muhim emas, avval bot va mini app.
-- **Tekshirildi:** `npm test` (`test/membership.test.js`); eski va yangi kod lokal soxta Telegram serverida.
-- **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** deploy.
-
-### 2026-12-25: uzun nomli "Send Request"
-
-- **Qilindi:** inline qidiruvda topilmagan nom uzun bo'lsa ham "Send Request" chiqadi. Avval tugma ma'lumoti va natija `id` si 64 baytdan oshib, Telegram butun javobni rad etardi.
-- **Qarorlar:** uzun nom tugmada 56 baytgacha (taxminan 56 lotin yoki 28 kirill harfi), butun so'zda qisqaradi va adminga shunday boradi. To'liq nomni bazada saqlash qo'shilmadi: har bir terilgan harfda yozuv paydo bo'lardi.
-- **Tekshirildi:** `npm test` (`test/search.test.js`), Telegram chegaralarini tekshiradigan soxta API bilan eski va yangi kod: qidiruvdan so'rov adminga yetguncha.
-- **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** deploy.
+- **Qoldi:** yo'q, deploy qilingan va egasi botda sinagan.

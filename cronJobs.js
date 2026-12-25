@@ -3,6 +3,7 @@ import SuggestionLog from "#model/suggestion_log.js";
 import User from "#model/User.js";
 import Movie from "#model/MovieModel.js";
 import Series from "#model/SeriesModel.js";
+import { sendAdminDigest } from "#utilities/adminDigest.js";
 import { suggestMovie } from "#controllers/suggestion.js";
 import { isGoneError, removeBlockedUser } from "#utilities/blockedUsers.js";
 import { dueChannelPostQuery, postMovieToChannel, postSeriesToChannel } from "#utilities/channelPost.js";
@@ -51,6 +52,7 @@ async function publishDuePosts(telegram) {
     await post(telegram, content);
     await telegram.sendMessage(process.env.ADMIN_ID, `📢 Kanalga post qilindi: <b>${escapeHtml(content.name)}</b>`, {
       parse_mode: "HTML",
+      disable_notification: true,
     });
   };
   await forEachItem(movies, "channel posts", publishWith(postMovieToChannel));
@@ -124,6 +126,8 @@ async function sendWatchlistReminders(telegram) {
 
 export function setupCronJobs(bot) {
   schedule("* * * * *", "channel posts", () => publishDuePosts(bot.telegram));
+  // Vaqti kelganini o'zi tekshiradi, kuniga bir marta yuboradi
+  schedule("*/15 * * * *", "admin digest", () => sendAdminDigest(bot.telegram));
   // Har kuni tekshiriladi, 7 kunda bir yuboriladi
   schedule("0 13 * * *", "suggestions", () => sendWeeklySuggestions(bot));
   schedule("0 15 */3 * *", "watchlist reminders", () => sendWatchlistReminders(bot.telegram));

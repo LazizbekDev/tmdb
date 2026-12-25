@@ -51,7 +51,7 @@ Build bosqichi yo'q. Testlar `test/` da (`node:test`). Bazali testlar vaqtinchal
 | `routes/admin.js`, `public/admin/` | Boshqaruv paneli (mini app): yopiq API va build'siz sahifa. Bo'limlar `views/` da |
 | `utilities/stats/` | Panel hisob-kitoblari, talab va AI tahlil |
 | `middleware/auth.js` | Admin so'rovini initData orqali tekshirish |
-| `cronJobs.js` | Kanal postlari, tavsiyalar, watchlist eslatmasi |
+| `cronJobs.js` | Kanal postlari, tavsiyalar, watchlist eslatmasi, adminga kunlik xulosa |
 | `public/miniapp/` | Vercel'dagi teaser pleyeri (build'siz: `index.html`, `style.css`, `app.js`) |
 | `test/` | Avtomatik testlar, `helpers/` da soxta Telegram va vaqtinchalik baza |
 
@@ -105,4 +105,5 @@ Yangilanish yo'li: `userQueue` → session → `errorBoundary` → blok tekshiru
 - Kontent beradigan yangi yo'l a'zolik (`checkUserMembership`) va kunlik limitdan (`allowContent`) o'tishi kerak.
 - Kun chegarasi va rejalashtirish Toshkent vaqtida: `utilities/scheduleParse.js` dagi funksiyalarni ishlat.
 - Admin bloklagan user bazadan o'chirilmaydi. Botni bloklaganlar uchun `isGoneError` va `removeBlockedUser` ishlat.
+- Adminga darhol faqat javob kutayotgan odam (support) va xato haqida yoziladi. Qolgani kunlik xulosaga (`utilities/adminDigest.js`) yoki panelga boradi.
 - Groq ishlamasa bot ishlashda davom etadi. Zaxira reaksiya bazaga yozilmaydi.

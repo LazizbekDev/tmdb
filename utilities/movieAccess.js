@@ -1,11 +1,10 @@
 import AccessLog from "#model/AccessLog.js";
-import { notifyAdminContentAccessed } from "#utilities/admin_notifier.js";
 import { sendSoftJoin } from "#utilities/messages/membershipMessage.js";
 
 /**
  * Records first-time movie/series unlock. Returns whether this was a first access.
  */
-export async function recordMovieAccess({ content, user, from, ctx, contentType = "Movie" }) {
+export async function recordMovieAccess({ content, user, from, contentType = "Movie" }) {
   const userIdStr = from.id.toString();
   const hasAccessedBefore = content.accessedBy?.includes(userIdStr);
 
@@ -28,8 +27,6 @@ export async function recordMovieAccess({ content, user, from, ctx, contentType 
   }
 
   await Promise.all(writes);
-  // Admin xabari foydalanuvchini kuttirmasin (xatoni o'zi ushlaydi)
-  notifyAdminContentAccessed(ctx, from, content, contentType);
   return true;
 }
 
