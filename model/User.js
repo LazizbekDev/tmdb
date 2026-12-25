@@ -63,6 +63,7 @@ const userSchema = new mongoose.Schema({
         type: [String],
         default: [],
     },
+    likedMovies: { type: [String], default: undefined }, // "Liked" bosilgan kontent ID'lari, eski userlarda yo'q
     // Faqat true bo'lsa captchadan o'tgan. false yoki yo'q (eski userlar) — bot deb hisoblanadi
     captchaVerified: { type: Boolean },
     // Quyidagilarda default yo'q: eski hujjatlarni save() qilganda ustidan yozilmasin

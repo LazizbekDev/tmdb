@@ -7,7 +7,7 @@ import { allowContent } from "#utilities/dailyLimit.js";
 import { freeLimit, sendHardGate } from "#utilities/messages/membershipMessage.js";
 import { countGuestAccess, recordMovieAccess } from "#utilities/movieAccess.js";
 import { generateSeriesKeyboard } from "#utilities/seriesNav.js";
-import { checkIsAdmin, generateInteractiveKeyboard } from "#utilities/utilities.js";
+import { checkIsAdmin, generateInteractiveKeyboard, reactionOf } from "#utilities/utilities.js";
 import { escapeHtml } from "#utilities/text.js";
 
 async function findOrCreateUser(from) {
@@ -44,7 +44,7 @@ async function openLinkedMovie(ctx) {
   await ctx.answerCbQuery(movie.name);
 
   const isInWatchlist = user.savedMovies?.includes(String(movie._id));
-  const keyboard = await generateInteractiveKeyboard(ctx, movie, isInWatchlist, isAdmin);
+  const keyboard = await generateInteractiveKeyboard(ctx, movie, isInWatchlist, isAdmin, reactionOf(user, movie._id));
   await showVideo(
     ctx,
     movie.movieUrl,
@@ -79,9 +79,17 @@ async function openEpisode(ctx) {
 
   await ctx.answerCbQuery(`Season ${seasonNumber}, Episode ${episodeNumber}`);
 
-  const user = await User.findOne({ telegramId: String(ctx.from.id) }).select("savedMovies").lean();
+  const user = await User.findOne({ telegramId: String(ctx.from.id) })
+    .select("savedMovies likedMovies rejectedMovies")
+    .lean();
   const isInWatchlist = user?.savedMovies?.includes(String(series._id));
-  const actions = await generateInteractiveKeyboard(ctx, series, isInWatchlist, checkIsAdmin(ctx));
+  const actions = await generateInteractiveKeyboard(
+    ctx,
+    series,
+    isInWatchlist,
+    checkIsAdmin(ctx),
+    reactionOf(user, series._id)
+  );
   await showVideo(
     ctx,
     episode.fileId,

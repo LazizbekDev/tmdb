@@ -38,14 +38,26 @@ async function redrawKeyboard(ctx, content, selected, answer) {
   const isInWatchlist = user?.savedMovies?.includes(String(content._id));
   const keyboard = await generateInteractiveKeyboard(ctx, content, isInWatchlist, checkIsAdmin(ctx), selected);
   await ctx.answerCbQuery(answer);
-  await ctx.editMessageReplyMarkup({ inline_keyboard: [...preservedRows(ctx), ...keyboard] });
+  try {
+    await ctx.editMessageReplyMarkup({ inline_keyboard: [...preservedRows(ctx), ...keyboard] });
+  } catch (error) {
+    // Tanlangan tugma yana bosilgan: klaviatura o'zgarmaydi, bu xato emas
+    if (!/message is not modified/i.test(error.description || "")) {
+      throw error;
+    }
+  }
 }
 
 async function markLiked(ctx) {
-  const content = await findContentById(ctx.match[1]);
+  const contentId = ctx.match[1];
+  const content = await findContentById(contentId);
   if (!content) {
     return ctx.answerCbQuery("Content not found.");
   }
+  await User.updateOne(
+    { telegramId: String(ctx.from.id) },
+    { $addToSet: { likedMovies: contentId }, $pull: { rejectedMovies: contentId } }
+  );
   await redrawKeyboard(ctx, content, "liked", "👍 We’ll keep finding picks like this for you.");
 }
 
@@ -57,7 +69,7 @@ async function markNotForMe(ctx) {
   }
   await User.updateOne(
     { telegramId: String(ctx.from.id) },
-    { $addToSet: { rejectedMovies: contentId }, $pull: { savedMovies: contentId } }
+    { $addToSet: { rejectedMovies: contentId }, $pull: { savedMovies: contentId, likedMovies: contentId } }
   );
   await redrawKeyboard(ctx, content, "not_me", "👎 We won’t suggest this one again.");
 }

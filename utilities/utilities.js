@@ -129,6 +129,15 @@ export const sendJoinWarning = async (ctx) => {
   return sendSoftJoin(ctx);
 };
 
+// Userning shu kontentga oldingi bahosi: tugmada ✓ bilan ko'rsatiladi
+export const reactionOf = (user, contentId) => {
+  const id = String(contentId);
+  if (user?.likedMovies?.includes(id)) {
+    return "liked";
+  }
+  return user?.rejectedMovies?.includes(id) ? "not_me" : null;
+};
+
 export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAdmin, selectedReaction = null) => {
   const keyboard = [];
 

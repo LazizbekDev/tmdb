@@ -14,14 +14,14 @@ Epizodlar navbati push qilingan. HTML escape, kirillcha qidiruv va kalit so'zdag
 - [ ] "➕ New season" orqali sinov serialiga yangi fasl qo'shib, uni user sifatida ochib ko'rish.
 - [ ] Istalgan chatda bot orqali katalogda yo'q uzun nomni qidirib, "Send Request" adminga yetib kelishini tekshirish.
 - [ ] Kanalga a'zo va a'zo bo'lmagan akkauntdan kino ochib ko'rish.
+- [ ] Kinoda "Liked" bosib, uni qayta ochganda ✓ turishini va panelda soni ko'rinishini tekshirish.
 
 ## Navbat
 
 Avval bot va mini app.
 
-1. **"Liked" tugmasi hech narsa saqlamaydi.** Saqlansa, panelda kontent sifatini baholash mumkin bo'ladi.
-2. **`startHandler.js` ni bo'lish.** Kino va serial yuborish funksiyalari uzun va bir-birini takrorlaydi.
-3. **Teaser pleyeri.** `public/miniapp/index.html` 418 qator, yarmidan ko'pi CSS. Ajratishdan oldin `netlify.toml` ni tuzatish kerak: u hamma faylga `text/html` turini belgilashga mo'ljallangan.
+1. **`startHandler.js` ni bo'lish.** Kino va serial yuborish funksiyalari uzun va bir-birini takrorlaydi.
+2. **Teaser pleyeri.** `public/miniapp/index.html` 418 qator, yarmidan ko'pi CSS. Ajratishdan oldin `netlify.toml` ni tuzatish kerak: u hamma faylga `text/html` turini belgilashga mo'ljallangan.
 
 ## Keyinroq: sayt
 

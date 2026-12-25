@@ -44,7 +44,7 @@ async function collectData(days) {
     yangi_userlar_yoli: overview.cohort,
     jami: overview.totals,
     talab: demand.slice(0, 20).map(({ title, users, requests, searches }) => ({ nom: title, odam: users, sorov: requests, qidiruv: searches })),
-    top_kontent: content.top.map(({ name, type, opens: count, change, saves, rejects }) => ({ name, type, count, change, saves, rejects })),
+    top_kontent: content.top.map(({ name, type, opens: count, change, saves, likes, rejects }) => ({ name, type, count, change, saves, likes, rejects })),
     ochilmagan_kontent: { soni: content.asleep.count, jami: content.total, misollar: content.asleep.items.map((item) => item.name) },
     janrlar: content.genres.slice(0, 15).map(({ genre, titles, opens: count, perTitle }) => ({ genre, titles, count, perTitle })),
     navbatdagi_postlar: content.queue.length,

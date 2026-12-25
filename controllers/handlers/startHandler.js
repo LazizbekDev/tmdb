@@ -5,7 +5,7 @@ import AccessLog from "#model/AccessLog.js";
 import { checkUserMembership, startMessage } from "#controllers/start.js";
 import { startOnboarding } from "#controllers/handlers/onboardingHandler.js";
 import { notifyAdminContentAccessed } from "#utilities/admin_notifier.js";
-import { extractGenres, findContentById, generateInteractiveKeyboard } from "#utilities/utilities.js";
+import { extractGenres, findContentById, generateInteractiveKeyboard, reactionOf } from "#utilities/utilities.js";
 import { freeLimit, sendHardGate } from "#utilities/messages/membershipMessage.js";
 import { getWeeklyTrendingItems } from "#utilities/trending.js";
 import { countGuestAccess, recordMovieAccess } from "#utilities/movieAccess.js";
@@ -50,7 +50,7 @@ async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, 
     contentType: "Movie",
   });
 
-  const keyboard = await generateInteractiveKeyboard(ctx, movie, isInWatchlist, isAdmin);
+  const keyboard = await generateInteractiveKeyboard(ctx, movie, isInWatchlist, isAdmin, reactionOf(user, movie._id));
 
   const botUsername = ctx.botInfo.username;
   const targetTags = extractGenres(movie.keywords);
@@ -144,7 +144,7 @@ async function sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore
   const { generateSeriesKeyboard } = await import("#utilities/seriesNav.js");
   const keyboard = generateSeriesKeyboard(series, firstSeason.seasonNumber, firstEpisode.episodeNumber);
 
-  const interactiveKeyboard = await generateInteractiveKeyboard(ctx, series, isInWatchlist, isAdmin);
+  const interactiveKeyboard = await generateInteractiveKeyboard(ctx, series, isInWatchlist, isAdmin, reactionOf(user, series._id));
   const fullKeyboard = [...keyboard, ...interactiveKeyboard];
 
   const targetTags = extractGenres(series.keywords);

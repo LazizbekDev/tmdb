@@ -46,9 +46,10 @@ export const suggestMovie = async (bot, userId, isRetry = false) => {
     const suggestedIds = user.suggestedMovies || [];
     const savedIds = user.savedMovies || [];
     const rejectedIds = user.rejectedMovies || [];
+    const likedIds = user.likedMovies || [];
 
-    // Barcha qiziqarli ID'larni yig'ish (accessed + saved)
-    const allInterestIds = [...new Set([...accessedIds, ...savedIds])];
+    // Barcha qiziqarli ID'larni yig'ish (accessed + saved + liked)
+    const allInterestIds = [...new Set([...accessedIds, ...savedIds, ...likedIds])];
 
     // Faqat keywords maydonini olish uchun optimallashtirilgan so'rov
     const interestMovies = await MovieModel.find(
@@ -71,8 +72,10 @@ export const suggestMovie = async (bot, userId, isRetry = false) => {
 
     [...interestMovies, ...interestSeries].forEach(item => {
       const genres = extractGenres(item.keywords);
+      // Yoqqani aniq aytilgan kontent shunchaki ochilganidan muhimroq
+      const weight = likedIds.includes(String(item._id)) ? 2 : 1;
       genres.forEach(genre => {
-        keywordCount[genre] = (keywordCount[genre] || 0) + 1;
+        keywordCount[genre] = (keywordCount[genre] || 0) + weight;
       });
     });
 

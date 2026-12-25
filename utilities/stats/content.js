@@ -15,6 +15,9 @@ const GENRES = new Map([
   ["sciencefiction", "Sci-Fi"],
 ]);
 const LIST_SIZE = 10;
+const REACTION_LIST_SIZE = 5;
+// Bitta odamning bahosi umumiy fikr emas
+const MIN_REACTIONS = 2;
 // Bir-ikki kontentli janrning o'rtachasi tasodifiy bo'ladi
 const MIN_GENRE_TITLES = 3;
 
@@ -32,7 +35,7 @@ const opensByTitle = async (from, to) => {
 
 const countInUsers = async (field) => {
   const rows = await User.aggregate([
-    { $match: { [`${field}.0`]: { $exists: true } } },
+    { $match: { [`${field}.0`]: { $exists: true }, telegramId: notAdmin() } },
     { $unwind: `$${field}` },
     { $group: { _id: `$${field}`, count: { $sum: 1 } } },
   ]);
@@ -45,13 +48,20 @@ const loadCatalog = async () => {
   return [...movies.map((doc) => ({ ...doc, type: "movie" })), ...series.map((doc) => ({ ...doc, type: "series" }))];
 };
 
+const mostReacted = (titles, field) =>
+  titles
+    .filter((title) => title[field] >= MIN_REACTIONS)
+    .sort((a, b) => b[field] - a[field])
+    .slice(0, REACTION_LIST_SIZE);
+
 export async function buildContentReport(days) {
   const period = getPeriod(days);
-  const [catalog, opens, previousOpens, saves, rejects] = await Promise.all([
+  const [catalog, opens, previousOpens, saves, likes, rejects] = await Promise.all([
     loadCatalog(),
     opensByTitle(period.start, period.end),
     opensByTitle(period.prevStart, period.prevEnd),
     countInUsers("savedMovies"),
+    countInUsers("likedMovies"),
     countInUsers("rejectedMovies"),
   ]);
 
@@ -65,6 +75,7 @@ export async function buildContentReport(days) {
       opens: opens.get(id) || 0,
       change: change(opens.get(id) || 0, previousOpens.get(id) || 0),
       saves: saves.get(id) || 0,
+      likes: likes.get(id) || 0,
       rejects: rejects.get(id) || 0,
       views: doc.views || 0,
       hasTeaser: Boolean(doc.teaser),
@@ -97,7 +108,8 @@ export async function buildContentReport(days) {
       count: asleep.length,
       items: asleep.sort((a, b) => b.views - a.views).slice(0, LIST_SIZE).map(present),
     },
-    rejected: titles.filter((title) => title.rejects >= 2).sort((a, b) => b.rejects - a.rejects).slice(0, 5).map(present),
+    liked: mostReacted(titles, "likes").map(present),
+    rejected: mostReacted(titles, "rejects").map(present),
     queue: queue.sort((a, b) => a.publishAt - b.publishAt).map(present),
     noTeaser: noTeaser.sort((a, b) => b.opens - a.opens || b.views - a.views).slice(0, LIST_SIZE).map(present),
     noTeaserCount: noTeaser.length,

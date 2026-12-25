@@ -29,6 +29,15 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: "Liked" tugmasi
+
+- **Qilindi:** "Liked" `User.likedMovies` ga yoziladi, "Not for me" bilan bir-birini almashtiradi. Kontent qayta ochilganda tanlangan tugmada ✓ turadi. Yoqqan kontent janri tavsiyada 2 hisoblanadi (ochilgani 1, tanlangan sevimli janr 3). Panelda "Ko'pchilikka yoqqan" ro'yxati va kontent oynasida "Yoqtirganlar" bor, AI tahlilga ham yig'ma soni boradi.
+- **O'zgargan xatti-harakat:** belgilangan tugma qayta bosilsa, xato chiqmaydi. Panelda saqlash va baholar sonidan admin chiqarib tashlandi.
+- **Qarorlar:** ro'yxatga kamida 2 kishi baholagan kontent tushadi. Oldingi "Liked" bosishlar saqlanmagan, hisob deploy'dan boshlanadi. Migratsiya kerak emas.
+- **Tekshirildi:** `npm test` (`test/reactions.test.js`), soxta Telegram bilan `/start` oqimi (kino, serial, maydoni yo'q eski user), brauzerda panel.
+- **Tekshirilmadi:** haqiqiy bot.
+- **Qoldi:** deploy.
+
 ### 2026-12-25: a'zolik so'rovi
 
 - **Qilindi:** `controllers/start.js` dagi `getChatMember` Telegraf mijozi orqali ketadi. Avval Telegram'ga ulanib bo'lmasa, xato matni bilan token server log'iga tushardi.
@@ -59,10 +68,3 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Tekshirildi:** `npm test`; eski va yangi kod 2 yillik barcha sanalarda solishtirildi; qadam soxta ctx bilan.
 - **Tekshirilmadi:** haqiqiy bot.
 - **Qoldi:** deploy.
-
-### 2026-12-25: avtomatik testlar
-
-- **Qilindi:** `npm test` (`node:test`): `scheduleParse`, `dailyLimit`, `referral`, `captcha` uchun 43 ta test. Bot kodi o'zgarmadi.
-- **Qarorlar:** yangi paket qo'shilmadi. Bazali testlar kompyuterdagi `mongod` ni vaqtinchalik papkada ochadi, chunki limit va taklif atomar so'rovlarga tayanadi. Testda Telegram javobi soxta, boshqa https so'rov xato beradi.
-- **Tekshirildi:** kod nusxasiga 21 ta xato ataylab kiritildi, hammasini testlar ushladi. 10 marta ketma-ket va `mongod` siz ham ishga tushirildi.
-- **Qoldi:** yo'q.
