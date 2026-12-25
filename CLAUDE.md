@@ -53,7 +53,7 @@ Avtomatik testlar va build bosqichi yo'q.
 | `cronJobs.js` | Kanal postlari, tavsiyalar, watchlist eslatmasi |
 | `public/miniapp/` | Netlify'dagi teaser pleyeri |
 
-Yangilanish yo'li: session → `errorBoundary` → blok tekshiruvi → captcha → `/start` → buyruqlar → inline qidiruv → media/matn → tugmalar.
+Yangilanish yo'li: `userQueue` → session → `errorBoundary` → blok tekshiruvi → captcha → `/start` → buyruqlar → inline qidiruv → media/matn → tugmalar.
 
 ## Kod qoidalari
 
@@ -67,6 +67,7 @@ Yangilanish yo'li: session → `errorBoundary` → blok tekshiruvi → captcha �
 ## Bilish shart bo'lgan tuzoqlar
 
 **Session**
+- Bitta userning yangilanishlari `utilities/userQueue.js` orqali bittalab ishlanadi, u session'dan oldin turishi shart. Handler'da uzoq kutish shu userning keyingi xabarlarini ham to'xtatadi.
 - Session handler tugagach saqlanadi. `ctx.session` ni o'zgartiradigan ish `await` yoki `return` qilinishi shart, aks holda o'zgarish yo'qoladi.
 - Inline xabar tugmasida `ctx.callbackQuery.message` va `ctx.chat` bo'lmaydi, `ctx.reply` ishlamaydi. Session userning shaxsiy chatidan olinadi (`sessionKey`).
 - Oqim holati `ctx.session.step` da. Oqim tugaganda yoki bekor qilinganda tozala.

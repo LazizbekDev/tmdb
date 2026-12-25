@@ -1,6 +1,7 @@
 import { Telegraf } from "telegraf";
 import setupActions from "#controllers/actions.js";
 import applySession from "#utilities/session.js";
+import { userQueue } from "#utilities/userQueue.js";
 import { adminNotifier } from "#utilities/admin_notifier.js";
 
 export async function setupBot() {
@@ -21,8 +22,11 @@ export async function setupBot() {
     adminNotifier(bot, err, null, "Unhandled rejection");
   });
 
+  // Session'dan oldin turishi shart: navbat session o'qilishidan saqlanishigacha davom etadi
+  bot.use(userQueue());
+
   // 💾 Session middlewareni ulash
-  await applySession(bot); // session birinchi bo‘lishi kerak!
+  await applySession(bot); // handler'lardan oldin bo‘lishi kerak!
 
   // ⚙️ Harakatlar
   setupActions(bot);

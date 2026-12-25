@@ -8,7 +8,7 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 - Oxirgi yirik ishlar: kunlik limit va do'st taklif qilish, botni bloklaganlarni tozalash (16-dekabr), captcha (20-dekabr).
 - `npm run lint` toza. Avtomatik test, CI va deploy konfiguratsiyasi repoda yo'q.
-- Xavfsizlik o'zgarishlari va panel deploy qilingan, `BOT_TOKEN` yangilangan, egasi botda sinab ko'rgan (2026-12-25). Refaktor hali deploy qilinmagan. Qolgan ma'lum xatolar: NEXT_STEPS.md.
+- Xavfsizlik o'zgarishlari va panel deploy qilingan, `BOT_TOKEN` yangilangan, egasi botda sinab ko'rgan (2026-12-25). Refaktor ham deploy qilingan va tekshirilgan. Qolgan ma'lum xatolar: NEXT_STEPS.md.
 
 ## Kontekst
 
@@ -28,14 +28,22 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: birdaniga yuborilgan epizodlar
+
+- **Qilindi:** `utilities/userQueue.js`: bitta userning yangilanishlari kelgan tartibida, bittalab ishlanadi. Boshqa userlar kutmaydi.
+- **Qarorlar:** oldingi ish osilib qolsa, navbat 60 soniyadan keyin davom etadi. Navbat xotirada, bot bitta nusxada ishlashiga tayanadi.
+- **Tekshirildi:** soxta Telegram va lokal MongoDB: 10 ta video birdaniga (eski kodda 2 tasi, yangisida 10 tasi tartib bilan saqlandi), mavjud serialga qo'shish, Telegram 429 xatosi, osilgan ish; oldingi 1131 ta holat qayta.
+- **Tekshirilmadi:** haqiqiy bot.
+- **Qoldi:** commit, deploy.
+
 ### 2026-12-25: kod sifati (refaktor)
 
 - **Qilindi:** 400+ qatorli handler'lar bo'lindi: `actionHandler.js` va `callbackQueryHandler.js` → `controllers/callbacks/`, `textHandler.js` va `mediaHandler.js` dagi `switch` → `controllers/steps/`. Panel JS'i modullarga ajratildi. Takroriy `try/catch` lar o'rniga `errorBoundary` va `route()`. Ikki marta ulangan handler'lar (`controllers/handler.js`) olib tashlandi.
 - **O'zgargan xatti-harakat:** xato matni hamma joyda bir xil (userga inglizcha, adminga o'zbekcha) va har bir xato adminga joyi bilan boradi. Noto'g'ri `/start` havolasi "topilmadi" javobini beradi. Eskirgan tugmaga ham javob beriladi. API 500 javobida `details` yo'q. Baza ulanmasa jarayon to'xtaydi. Kino saqlanmay qolsa, vaqtni qayta tanlash mumkin.
-- **Qarorlar:** kontent berish mantig'i va eski aralash matnlar o'zgarmadi. Teaser pleyeri bo'linmadi (NEXT_STEPS, 13-band).
+- **Qarorlar:** kontent berish mantig'i va eski aralash matnlar o'zgarmadi. Teaser pleyeri bo'linmadi (NEXT_STEPS navbatida).
 - **Tekshirildi:** eski va yangi kod soxta Telegram/Groq va lokal MongoDB'da solishtirildi: 1131 ta bot va API holati, 11 ta cron holati, brauzerda panelning 23 holati. Farqlar yuqoridagilardan iborat.
 - **Tekshirilmadi:** haqiqiy bot, baza va Telegram ichidagi panel.
-- **Qoldi:** deploy.
+- **Qoldi:** yo'q, deploy qilingan.
 
 ### 2026-12-25: boshqaruv paneli
 
@@ -61,12 +69,4 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Qarorlar:** user qidiruvi (`searchAndReply`) ataylab kutilmaydi, sekin AI javobi boshqalarni to'xtatib turmasin. Admin AI bilan kontent qo'shayotganda bot eng ko'pi 15 soniya band bo'lishi mumkin.
 - **Tekshirildi:** lint; soxta Telegram, baza va Groq bilan AI/qo'lda kino va serial qo'shish, Groq javob bermagan holat.
 - **Tekshirilmadi:** haqiqiy bot va Groq.
-- **Qoldi:** yo'q, deploy qilingan.
-
-### 2026-12-25: bot to'xtab qolishi tuzatildi
-
-- **Qilindi:** `bot.js` ga `bot.catch` va `unhandledRejection` himoyasi qo'shildi, ikkalasi ham log yozadi va adminga xabar beradi. Inline xabardagi "Send Request", "Opened content", "Chat" tugmalari tuzatildi. `/start` dagi `startMessage` kutiladigan bo'ldi.
-- **Qarorlar:** inline tugmada session userning shaxsiy chatidan olinadi (`sessionKey`), shunda "Chat" bosilgach yozilgan xabar ishlaydi. `actions.js` dagi matn/media handler'lariga tegilmadi: bu joriy vazifa.
-- **Tekshirildi:** lint; soxta Telegram API va baza bilan eski kod birinchi tugmada to'xtadi, yangisi hamma holatdan o'tdi.
-- **Tekshirilmadi:** haqiqiy bot.
 - **Qoldi:** yo'q, deploy qilingan.
