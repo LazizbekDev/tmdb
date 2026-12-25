@@ -2,7 +2,6 @@ import Movie from "#model/MovieModel.js";
 import Series from "#model/SeriesModel.js";
 import User from "#model/User.js";
 import { genresQuery, textQuery, titlesQuery } from "#utilities/catalogSearch.js";
-import { cleanText } from "#utilities/utilities.js";
 import { getAiSuggestions } from "#utilities/aiSearch.js";
 import {
   isAdminFrom,
@@ -154,7 +153,7 @@ export default async function search(ctx) {
     return;
   }
 
-  let results = await findInCatalog(textQuery(cleanText(query)));
+  let results = await findInCatalog(textQuery(query));
   if (results.length === 0) {
     results = await findWithAi(query);
   }

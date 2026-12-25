@@ -28,13 +28,21 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: kirillcha qidiruv
+
+- **Qilindi:** kirillcha so'rov to'g'ridan-to'g'ri AI'ga boradi, u inglizcha nomni qaytaradi. Tozalangandan keyin bo'sh qoladigan so'rov (masalan emoji) endi butun katalogni chiqarmaydi. Chatda ham, inline'da ham.
+- **Qarorlar:** transliteratsiya qo'shilmadi: katalog faqat inglizcha, kirillcha qidiruv kam. Groq ishlamasa kirillcha so'rov "topilmadi" beradi.
+- **Tekshirildi:** soxta Telegram/Groq bilan 6 xil so'rov chat va inline'da, eski va yangi kod; oldingi 1131 ta holat.
+- **Tekshirilmadi:** haqiqiy Groq inglizcha nom qaytarishi.
+- **Qoldi:** deploy.
+
 ### 2026-12-25: HTML escape
 
 - **Qilindi:** HTML xabarlardagi ism, kino nomi, tavsif, kalit so'z, qidiruv va user matni `escapeHtml` dan o'tadi. Avval `<` bo'lsa Telegram xabarni rad etardi.
 - **Qarorlar:** escape xabar yig'iladigan joyda qilinadi, bazaga asl matn yoziladi. Shuning uchun tavsifga qo'lda yozilgan HTML teglar endi oddiy matn bo'lib ko'rinadi. Matn avval qisqartiriladi, keyin escape qilinadi.
 - **Tekshirildi:** nom, ism va matnlarga `<`, `&` qo'shilgan 1150 ta holat, Telegram'dek qat'iy HTML tekshiruvchi bilan: buzilgan xabar 427 tadan 0 ga tushdi. Oddiy matnli 1131 ta holat o'zgarmadi.
 - **Tekshirilmadi:** haqiqiy bot. Bazadagi eski tavsiflarda HTML teg bor-yo'qligi.
-- **Qoldi:** commit, deploy.
+- **Qoldi:** deploy.
 
 ### 2026-12-25: birdaniga yuborilgan epizodlar
 
@@ -61,12 +69,4 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Shu bilan tuzatildi:** kino so'rovidan keyin `step` tozalanadi.
 - **Tekshirildi:** lokal MongoDB va soxta Telegram/Groq bilan 36 ta tekshiruv, raqamlar mustaqil hisob bilan solishtirildi; brauzerda telefon, kompyuter, yorug' va qorong'i ko'rinish.
 - **Tekshirilmadi:** haqiqiy Telegram ichida, haqiqiy baza va Groq javobining sifati.
-- **Qoldi:** yo'q, deploy qilingan.
-
-### 2026-12-25: API va ruxsat tekshiruvlari
-
-- **Qilindi:** teaserlar o'z serverimiz orqali beriladi (`utilities/teaserFile.js`). Ochiq API javobidan user ma'lumoti olib tashlandi. Admin tugmalari bitta joyda tekshiriladi (`utilities/adminGuard.js`), admin aniqlash bitta funksiyaga yig'ildi (`isAdminFrom`). `middleware/auth.js` da initData 24 soat amal qiladi.
-- **Qarorlar:** `/api/movies*` yopilmadi, chunki ochiq sayt ham undan foydalanadi. `movieUrl` ochiq javobda boolean: sayt faqat bor-yo'qligini tekshiradi.
-- **Tekshirildi:** lint; soxta Telegram va baza bilan 32 ta tekshiruv (API, teaser va Range, tugmalar), oldingi oqimlar qayta.
-- **Tekshirilmadi:** haqiqiy bot, sayt, iOS'da teaser va Story'ga ulashish.
 - **Qoldi:** yo'q, deploy qilingan.

@@ -16,7 +16,7 @@ export async function getAiSuggestions(query) {
         messages: [
           {
             role: "system",
-            content: "You are a movie expert. The user is searching for a movie or series. Return a JSON object with two fields: 'titles' (array of up to 5 similar/correct movie titles) and 'genres' (array of genres like Drama, Action, etc.). Return ONLY the JSON object."
+            content: "You are a movie expert. The user is searching for a movie or series. Return a JSON object with two fields: 'titles' (array of up to 5 similar/correct movie titles, always the English release titles even if the query is in another language) and 'genres' (array of genres like Drama, Action, etc.). Return ONLY the JSON object."
           },
           {
             role: "user",

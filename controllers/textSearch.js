@@ -5,7 +5,7 @@ import { getAiSuggestions } from "#utilities/aiSearch.js";
 import { genresQuery, textQuery, titlesQuery } from "#utilities/catalogSearch.js";
 import { lastSearch } from "#utilities/searchState.js";
 import { recordSearchMiss } from "#utilities/stats/demand.js";
-import { cleanText, handlePagination } from "#utilities/utilities.js";
+import { handlePagination } from "#utilities/utilities.js";
 
 async function existsInCatalog(query) {
   if (!query) {
@@ -25,10 +25,9 @@ async function showResults(ctx, query, intro) {
 }
 
 async function search(ctx, text) {
-  const cleanedText = cleanText(text);
-  ctx.session.query = cleanedText;
+  ctx.session.query = text;
 
-  const direct = textQuery(cleanedText);
+  const direct = textQuery(text);
   if (await existsInCatalog(direct)) {
     return showResults(ctx, direct);
   }
