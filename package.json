@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node --watch index.js",
+    "test": "node --test \"test/*.test.js\"",
     "update-paths": "node updatePaths.js",
     "migrate:personalization": "node migrate-personalization.js",
     "lint": "eslint .",

@@ -7,7 +7,7 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 **Yangilangan:** 2026-12-25 · **Branch:** `main` · **Oxirgi commit:** `e2587dc` (captcha), undan keyingilari uchun `git log`
 
 - Oxirgi yirik ishlar: kunlik limit va do'st taklif qilish, botni bloklaganlarni tozalash (16-dekabr), captcha (20-dekabr).
-- `npm run lint` toza. Avtomatik test, CI va deploy konfiguratsiyasi repoda yo'q.
+- `npm run lint` toza. `npm test` limit, taklif, captcha va vaqt hisobini tekshiradi. CI va deploy konfiguratsiyasi repoda yo'q.
 - Xavfsizlik o'zgarishlari va panel deploy qilingan, `BOT_TOKEN` yangilangan, egasi botda sinab ko'rgan (2026-12-25). Refaktor ham deploy qilingan va tekshirilgan. Qolgan ma'lum xatolar: NEXT_STEPS.md.
 
 ## Kontekst
@@ -28,6 +28,14 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 ## Sessiyalar
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
+
+### 2026-12-25: avtomatik testlar
+
+- **Qilindi:** `npm test` (`node:test`): `scheduleParse`, `dailyLimit`, `referral`, `captcha` uchun 43 ta test. Bot kodi o'zgarmadi.
+- **Qarorlar:** yangi paket qo'shilmadi. Bazali testlar kompyuterdagi `mongod` ni vaqtinchalik papkada ochadi, chunki limit va taklif atomar so'rovlarga tayanadi. Testda Telegram javobi soxta, boshqa https so'rov xato beradi.
+- **Tekshirildi:** kod nusxasiga 21 ta xato ataylab kiritildi, hammasini testlar ushladi. 10 marta ketma-ket va `mongod` siz ham ishga tushirildi.
+- **Topildi:** mavjud bo'lmagan sana (`31.02`) qabul qilinadi. Testda `todo`, tuzatish NEXT_STEPS navbatida.
+- **Qoldi:** yo'q.
 
 ### 2026-12-25: "New season" oqimi
 
@@ -58,12 +66,4 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Qarorlar:** transliteratsiya qo'shilmadi: katalog faqat inglizcha, kirillcha qidiruv kam. Groq ishlamasa kirillcha so'rov "topilmadi" beradi.
 - **Tekshirildi:** soxta Telegram/Groq bilan 6 xil so'rov chat va inline'da, eski va yangi kod; oldingi 1131 ta holat.
 - **Tekshirilmadi:** haqiqiy Groq inglizcha nom qaytarishi.
-- **Qoldi:** deploy.
-
-### 2026-12-25: HTML escape
-
-- **Qilindi:** HTML xabarlardagi ism, kino nomi, tavsif, kalit so'z, qidiruv va user matni `escapeHtml` dan o'tadi. Avval `<` bo'lsa Telegram xabarni rad etardi.
-- **Qarorlar:** escape xabar yig'iladigan joyda qilinadi, bazaga asl matn yoziladi. Shuning uchun tavsifga qo'lda yozilgan HTML teglar endi oddiy matn bo'lib ko'rinadi. Matn avval qisqartiriladi, keyin escape qilinadi.
-- **Tekshirildi:** nom, ism va matnlarga `<`, `&` qo'shilgan 1150 ta holat, Telegram'dek qat'iy HTML tekshiruvchi bilan: buzilgan xabar 427 tadan 0 ga tushdi. Oddiy matnli 1131 ta holat o'zgarmadi.
-- **Tekshirilmadi:** haqiqiy bot. Bazadagi eski tavsiflarda HTML teg bor-yo'qligi.
 - **Qoldi:** deploy.

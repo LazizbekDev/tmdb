@@ -16,7 +16,7 @@ Epizodlar navbati push qilingan. HTML escape, kirillcha qidiruv va kalit so'zdag
 
 ## Navbat
 
-1. **Testlar.** `node:test` bilan `scheduleParse`, `dailyLimit`, `referral`, captcha.
+1. **Mavjud bo'lmagan sana.** Kanal posti vaqtiga `31.02 18:00` yozilsa, bot 3-martga rejalashtiradi, `2026-13-45` esa xato beradi. `parseScheduleInput` `null` qaytarishi kerak, keyin `test/scheduleParse.test.js` dagi `todo` olib tashlanadi.
 2. **Tozalash.** Hech joyda ishlatilmaydigan eski fayllar (`add_new/info.js`, `add_new/teaser.js`, `series/title.js`, `series/teaser.js`), repodagi `.DS_Store` va `.idea`, `example.env` da yo'q `LIMIT`.
 3. **Uzun so'rov.** "Send Request" uchun `callback_data` 64 baytdan oshsa (uzun nom), inline qidiruv xato qaytaradi.
 4. **`/api/auth/verify` yo'q.** Sayt admin ekanini shu manzildan so'raydi, server esa 404 qaytaradi.

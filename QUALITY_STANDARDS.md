@@ -48,7 +48,7 @@ Yangi va o'zgartirilgan kod uchun majburiy. Eski kod bularning hammasiga hali mo
 
 ## Tugatishdan oldin
 
-- [ ] `npm run lint` xatosiz.
+- [ ] `npm run lint` va `npm test` xatosiz, bazali testlar o'tkazib yuborilmagan.
 - [ ] O'zgargan oqim haqiqatan tekshirilgan. Tekshirib bo'lmagan bo'lsa, shu ochiq aytilgan.
 - [ ] Kerakli rollar ko'rilgan: yangi user, a'zo bo'lmagan, a'zo, bloklangan, admin.
 - [ ] Noto'g'ri kirish, bo'sh natija va tashqi xizmat xatosi ko'rilgan.

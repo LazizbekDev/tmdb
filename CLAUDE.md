@@ -19,10 +19,11 @@ Telegram orqali kino va seriallar tarqatadigan bot. Node.js (ESM), Telegraf 4, E
 npm install
 npm run lint        # xatosiz o'tishi shart
 npm run lint:fix
+npm test            # xatosiz o'tishi shart. .env, haqiqiy bot va bazaga tegmaydi
 npm start           # node --watch index.js: haqiqiy bot va bazaga ulanadi
 ```
 
-Avtomatik testlar va build bosqichi yo'q.
+Build bosqichi yo'q. Testlar `test/` da (`node:test`). Bazali testlar vaqtinchalik lokal `mongod` ochadi, u topilmasa o'tkazib yuboriladi. Yangi test faylida birinchi import `./helpers/env.js` bo'ladi.
 
 ## Ruxsatsiz qilinmaydi
 
@@ -52,6 +53,7 @@ Avtomatik testlar va build bosqichi yo'q.
 | `middleware/auth.js` | Admin so'rovini initData orqali tekshirish |
 | `cronJobs.js` | Kanal postlari, tavsiyalar, watchlist eslatmasi |
 | `public/miniapp/` | Netlify'dagi teaser pleyeri |
+| `test/` | Avtomatik testlar, `helpers/` da soxta Telegram va vaqtinchalik baza |
 
 Yangilanish yo'li: `userQueue` → session → `errorBoundary` → blok tekshiruvi → captcha → `/start` → buyruqlar → inline qidiruv → media/matn → tugmalar.
 
