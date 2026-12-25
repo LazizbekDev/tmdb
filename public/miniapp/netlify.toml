@@ -1,3 +1,0 @@
-for = "/*"
-  [headers.values]
-    Content-Type = "text/html; charset=UTF-8"

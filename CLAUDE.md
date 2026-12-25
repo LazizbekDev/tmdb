@@ -52,7 +52,7 @@ Build bosqichi yo'q. Testlar `test/` da (`node:test`). Bazali testlar vaqtinchal
 | `utilities/stats/` | Panel hisob-kitoblari, talab va AI tahlil |
 | `middleware/auth.js` | Admin so'rovini initData orqali tekshirish |
 | `cronJobs.js` | Kanal postlari, tavsiyalar, watchlist eslatmasi |
-| `public/miniapp/` | Netlify'dagi teaser pleyeri |
+| `public/miniapp/` | Netlify'dagi teaser pleyeri (build'siz: `index.html`, `style.css`, `app.js`) |
 | `test/` | Avtomatik testlar, `helpers/` da soxta Telegram va vaqtinchalik baza |
 
 Yangilanish yo'li: `userQueue` → session → `errorBoundary` → blok tekshiruvi → captcha → `/start` → buyruqlar → inline qidiruv → media/matn → tugmalar.

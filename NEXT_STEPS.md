@@ -6,7 +6,8 @@ Joriy vazifa bitta bo'ladi. Tugagach o'chiriladi, natijasi HANDOFF.md ga yozilad
 
 Epizodlar navbati push qilingan. HTML escape, kirillcha qidiruv va kalit so'zdagi maxsus belgilar tayyor. Egasi bajaradi:
 
-- [ ] Push va deploy.
+- [ ] Mini app yangi versiyasi chiqqanini tekshirish.
+- [ ] Vercel'ni repodan uzish.
 - [ ] Sinov serialiga 5-10 ta videoni birdaniga yuborib, hammasi tartib bilan qo'shilganini tekshirish.
 - [ ] Supportga `a < b & c` deb yozib, adminga yetib kelishini tekshirish.
 - [ ] Bir nechta eski kinoni ochib, tavsifda `<b>` yoki `&amp;` kabi belgilar ko'rinmasligini tekshirish.
@@ -15,13 +16,11 @@ Epizodlar navbati push qilingan. HTML escape, kirillcha qidiruv va kalit so'zdag
 - [ ] Istalgan chatda bot orqali katalogda yo'q uzun nomni qidirib, "Send Request" adminga yetib kelishini tekshirish.
 - [ ] Kanalga a'zo va a'zo bo'lmagan akkauntdan havola orqali kino va serial ochib ko'rish.
 - [ ] Kinoda "Liked" bosib, uni qayta ochganda ✓ turishini va panelda soni ko'rinishini tekshirish.
+- [ ] Telegram'da "Watch Teaser" ni ochib, video va dizayn joyida ekanini, "Share Teaser to Story" ishlashini tekshirish.
 
 ## Navbat
 
-Avval bot va mini app.
-
-1. **Teaser pleyeri.** `public/miniapp/index.html` 418 qator, yarmidan ko'pi CSS. Ajratishdan oldin `netlify.toml` ni tuzatish kerak: u hamma faylga `text/html` turini belgilashga mo'ljallangan.
-2. **Epizodsiz serial.** Ochilganda video kelmaydi, lekin ko'rish va kunlik limitdan bitta joy sanaladi.
+Avval bot va mini app. Hozircha bo'sh: yangi ishni egasi belgilaydi.
 
 ## Keyinroq: sayt
 

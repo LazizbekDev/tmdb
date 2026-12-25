@@ -11,24 +11,28 @@ import { getWeeklyTrendingItems } from "#utilities/trending.js";
 import { findContentById, generateInteractiveKeyboard, reactionOf } from "#utilities/utilities.js";
 
 // Kino va serial faqat shu yerdagi qiymatlar bilan farq qiladi. Yuboradigan video bo'lmasa null.
-const describeMovie = (movie, { isMember, isFirstAccess }) => ({
+const describeMovie = (movie) => ({
+  contentType: "Movie",
   video: movie.movieUrl,
   navigation: [],
   findSimilar: findSimilarToMovie,
-  isProtected: !isMember && isFirstAccess,
+  alwaysProtected: false,
 });
 
-function describeSeries(series, { isMember }) {
-  const season = sortSeasons(series.series)[0];
-  const episode = sortEpisodes(season?.episodes)[0];
-  return episode
-    ? {
-        video: episode.fileId,
-        navigation: generateSeriesKeyboard(series, season.seasonNumber, episode.episodeNumber),
-        findSimilar: findSimilarToSeries,
-        isProtected: !isMember,
-      }
-    : null;
+function describeSeries(series) {
+  // Epizodlari o'chirilgan bo'sh fasl tashlab o'tiladi
+  const season = sortSeasons(series.series).find(({ episodes }) => episodes.length > 0);
+  if (!season) {
+    return null;
+  }
+  const episode = sortEpisodes(season.episodes)[0];
+  return {
+    contentType: "Series",
+    video: episode.fileId,
+    navigation: generateSeriesKeyboard(series, season.seasonNumber, episode.episodeNumber),
+    findSimilar: findSimilarToSeries,
+    alwaysProtected: true,
+  };
 }
 
 async function buildCaption(ctx, content, findSimilar) {
@@ -41,27 +45,21 @@ async function buildCaption(ctx, content, findSimilar) {
   });
 }
 
-async function sendContent(ctx, content, { user, isMember, isAdmin }) {
-  const isMovie = content instanceof Movie;
+async function sendContent(ctx, content, details, { user, isMember, isAdmin }) {
   const isFirstAccess = await recordMovieAccess({
     content,
     user,
     from: ctx.from,
     ctx,
-    contentType: isMovie ? "Movie" : "Series",
+    contentType: details.contentType,
   });
-
-  const details = (isMovie ? describeMovie : describeSeries)(content, { isMember, isFirstAccess });
-  if (!details) {
-    return ctx.reply("No episodes found for this series.");
-  }
 
   const isInWatchlist = user.savedMovies?.includes(String(content._id));
   const actions = await generateInteractiveKeyboard(ctx, content, isInWatchlist, isAdmin, reactionOf(user, content._id));
   const sent = await ctx.replyWithVideo(details.video, {
     caption: await buildCaption(ctx, content, details.findSimilar),
     parse_mode: "HTML",
-    protect_content: details.isProtected,
+    protect_content: !isMember && (isFirstAccess || details.alwaysProtected),
     reply_markup: { inline_keyboard: [...details.navigation, ...actions] },
   });
 
@@ -82,7 +80,12 @@ export async function openSharedContent(ctx, contentId, viewer) {
   if (!content) {
     return ctx.reply(contentNotFoundText, { parse_mode: "HTML", reply_markup: contentNotFoundKeyboard });
   }
+  // Limitdan oldin: video ololmagan userning kunlik limiti va ko'rishlar soni o'zgarmasin
+  const details = content instanceof Movie ? describeMovie(content) : describeSeries(content);
+  if (!details) {
+    return ctx.reply("No episodes found for this series.");
+  }
   if (await allowContent(ctx, viewer.user, content._id, viewer.isAdmin)) {
-    await sendContent(ctx, content, viewer);
+    await sendContent(ctx, content, details, viewer);
   }
 }

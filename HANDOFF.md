@@ -23,11 +23,20 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 - **Baza ulanmasa bot ishga tushmaydi:** jarayon xato bilan to'xtaydi. Avval session'siz ishlab ketar edi.
 - **Boshqaruv paneli** shu serverda, `/admin/` manzilida. Admin `/start`, `/stat`, `/admin` yoki menyu tugmasidan ochadi. Faqat `ADMIN_ID` kira oladi.
 - **Tashqi qismlar:** sayt va admin panel `tmdbase.netlify.app` (kodi bu repoda yo'q, hamma so'rovga `telegram-init-data` qo'shadi), mini app `public/miniapp/`, server Render'da.
+- **Deploy:** `main` ga push qilinsa, Render serverni o'zi yangilaydi (2026-12-25 da tekshirilgan). Repoga Vercel ham ulangan, u 16-dekabrdan beri yiqiladi va botga aloqasi yo'q: bot polling va cron bilan ishlaydi, unga doimiy server kerak.
 - **Teaser videolari** server orqali uzatiladi, shuning uchun Render trafigini sarflaydi. Serverda `URL` env to'g'ri bo'lishi shart.
 
 ## Sessiyalar
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
+
+### 2026-12-25: teaser pleyeri, epizodsiz serial, jsconfig
+
+- **Qilindi:** `public/miniapp/index.html` dan `style.css` va `app.js` ajratildi. Nomida `%` bor kino teaseri ochiladi (nom ikki marta dekod qilinardi). Epizodi yo'q serial endi kunlik limitdan yemaydi va ko'rish deb sanalmaydi. Birinchi fasli bo'sh serial epizodi bor birinchi fasldan ochiladi. `jsconfig.json` TypeScript 6 ga moslandi.
+- **Qarorlar:** `netlify.toml` o'chirildi: formati noto'g'ri edi va kuchga kirsa, CSS va JS ham `text/html` bo'lib ketardi. HTML turini Netlify o'zi to'g'ri beradi.
+- **Tekshirildi:** pleyer brauzerda eski nusxa bilan 5 holatda; serial 304 holatda (faqat epizodsiz seriallar o'zgardi); `npm test`; `jsconfig` VS Code va Cursor'dagi TypeScript bilan.
+- **Tekshirilmadi:** haqiqiy bot, Telegram ichidagi pleyer.
+- **Qoldi:** mini app hostingida uchala fayl birga chiqqanini tekshirish.
 
 ### 2026-12-25: `startHandler.js` bo'lindi
 
@@ -59,12 +68,5 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Qilindi:** inline qidiruvda topilmagan nom uzun bo'lsa ham "Send Request" chiqadi. Avval tugma ma'lumoti va natija `id` si 64 baytdan oshib, Telegram butun javobni rad etardi.
 - **Qarorlar:** uzun nom tugmada 56 baytgacha (taxminan 56 lotin yoki 28 kirill harfi), butun so'zda qisqaradi va adminga shunday boradi. To'liq nomni bazada saqlash qo'shilmadi: har bir terilgan harfda yozuv paydo bo'lardi.
 - **Tekshirildi:** `npm test` (`test/search.test.js`), Telegram chegaralarini tekshiradigan soxta API bilan eski va yangi kod: qidiruvdan so'rov adminga yetguncha.
-- **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** deploy.
-
-### 2026-12-25: tozalash
-
-- **Qilindi:** ulanmagan eski fayllar (`add_new/info.js`, `add_new/teaser.js`, `series/title.js`, `series/teaser.js`) va faqat ular yoqadigan `awaitingSeriesFiles` qadami o'chirildi. `.DS_Store` va `.idea` repodan chiqarilib, `.gitignore` ga yozildi. `LIMIT` `example.env` ga qo'shildi.
-- **Tekshirildi:** lint, `npm test`, soxta Telegram bilan serial qo'shish oqimi boshidan oxirigacha.
 - **Tekshirilmadi:** haqiqiy bot.
 - **Qoldi:** deploy.

@@ -167,6 +167,21 @@ describe("/start", needsMongo, () => {
     assert.match(texts[0], /No episodes found/);
     assert.match(texts[1], /CONTENT NOT FOUND/);
     assert.match(texts[2], /CONTENT NOT FOUND/);
+    // Video ololmagan userdan hech narsa yechilmaydi
+    assert.equal((await currentUser()).dailyContent, undefined);
+    assert.equal((await Series.findById(series._id).lean()).views, 0);
+    assert.equal(await AccessLog.countDocuments(), 0);
+  });
+
+  it("birinchi fasli bo'sh serial epizodi bor fasldan ochiladi", async () => {
+    joinChannel();
+    await createUser();
+    const series = await createSeries([
+      { seasonNumber: "1", episodes: [] },
+      { seasonNumber: "2", episodes: [{ episodeNumber: "1", fileId: "s2e1" }] },
+    ]);
+    await start(series._id);
+    assert.deepEqual(videos.map(({ video }) => video), ["s2e1"]);
   });
 
   it("kunlik limit tugagan bo'lsa kontent ochilmaydi va ko'rish sanalmaydi", async () => {

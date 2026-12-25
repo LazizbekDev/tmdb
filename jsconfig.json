@@ -1,12 +1,7 @@
 {
   "compilerOptions": {
-    "module": "ESNext",
-    "moduleResolution": "node",
-    "target": "ESNext",
-    "baseUrl": ".",
-    "paths": {
-      "#*": ["./*"]
-    }
+    "module": "NodeNext",
+    "target": "ESNext"
   },
   "exclude": ["node_modules"]
 }
