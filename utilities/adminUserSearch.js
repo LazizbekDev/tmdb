@@ -1,4 +1,5 @@
 import User from "#model/User.js";
+import { escapeRegex } from "#utilities/text.js";
 import { escapeHtml } from "#utilities/text.js";
 
 export function isAdminFrom(from) {
@@ -80,7 +81,7 @@ export async function searchUsersForAdmin(term, limit = 10) {
       .lean();
   }
 
-  const safe = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const safe = escapeRegex(term);
   const or = [
     { firstName: { $regex: safe, $options: "i" } },
     { username: { $regex: safe, $options: "i" } },

@@ -28,6 +28,13 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: kalit so'zdagi maxsus belgilar
+
+- **Qilindi:** `utilities/text.js` ga `escapeRegex` qo'shildi. Kino va serial ochish, tavsiya, `/api/recommendations`, "Link sequel" va admin user qidiruvi shundan foydalanadi. Avval `#Sci-Fi(` kabi kalit so'z xato berardi, `#A|B` kabisi esa noto'g'ri kinolarni topardi.
+- **Tekshirildi:** 9 xil belgi 5 ta joyda, eski va yangi kod lokal MongoDB'da; oldingi 1131 ta holat.
+- **Tekshirilmadi:** haqiqiy bot.
+- **Qoldi:** commit, deploy.
+
 ### 2026-12-25: kirillcha qidiruv
 
 - **Qilindi:** kirillcha so'rov to'g'ridan-to'g'ri AI'ga boradi, u inglizcha nomni qaytaradi. Tozalangandan keyin bo'sh qoladigan so'rov (masalan emoji) endi butun katalogni chiqarmaydi. Chatda ham, inline'da ham.
@@ -59,14 +66,4 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Qarorlar:** kontent berish mantig'i va eski aralash matnlar o'zgarmadi. Teaser pleyeri bo'linmadi (NEXT_STEPS navbatida).
 - **Tekshirildi:** eski va yangi kod soxta Telegram/Groq va lokal MongoDB'da solishtirildi: 1131 ta bot va API holati, 11 ta cron holati, brauzerda panelning 23 holati. Farqlar yuqoridagilardan iborat.
 - **Tekshirilmadi:** haqiqiy bot, baza va Telegram ichidagi panel.
-- **Qoldi:** yo'q, deploy qilingan.
-
-### 2026-12-25: boshqaruv paneli
-
-- **Qilindi:** mini app panel (Holat, Talab, Kontent, Odamlar) va AI tahlil. Admin `/start` menyusi alohida, user tugmalarisiz. `/stat` va `/admin` qisqa xulosa va panel tugmasini beradi, eski `/stat` hisoboti o'chirildi.
-- **Yangi yig'iladigan ma'lumot:** topilmagan qidiruvlar (`SearchMiss`, 180 kun), inline so'rovlar, supportga yozilgan matnlar (`Feedback`), botni tark etganlar (`ExitLog`). Bular deploy kunidan to'plana boshlaydi.
-- **Qarorlar:** "Hozir chiqarish" postni o'zi yubormaydi, vaqtini belgilaydi, cron yuboradi: ikki marta chiqib ketmaydi. Inline qidiruv talabga yozilmaydi, chunki har harfda ishlaydi. Admin a'zolik tekshiruvi va onboarding'dan ozod.
-- **Shu bilan tuzatildi:** kino so'rovidan keyin `step` tozalanadi.
-- **Tekshirildi:** lokal MongoDB va soxta Telegram/Groq bilan 36 ta tekshiruv, raqamlar mustaqil hisob bilan solishtirildi; brauzerda telefon, kompyuter, yorug' va qorong'i ko'rinish.
-- **Tekshirilmadi:** haqiqiy Telegram ichida, haqiqiy baza va Groq javobining sifati.
 - **Qoldi:** yo'q, deploy qilingan.

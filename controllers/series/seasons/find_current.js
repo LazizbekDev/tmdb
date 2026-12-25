@@ -1,10 +1,10 @@
 import Series from "#model/SeriesModel.js";
-import { escapeHtml } from "#utilities/text.js";
+import { escapeHtml, escapeRegex } from "#utilities/text.js";
 
 export default async function findCurrentSeason(ctx) {
     const series = await Series.find({
         $or: [
-            { name: { $regex: ctx.message.text, $options: "i" } },
+            { name: { $regex: escapeRegex(ctx.message.text), $options: "i" } },
         ],
     });
 

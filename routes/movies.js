@@ -5,6 +5,7 @@ import axios from "axios";
 import mongoose from "mongoose";
 import User from "#model/User.js";
 import { linkMovies, unlinkMovie } from "#utilities/movieLinks.js";
+import { escapeRegex } from "#utilities/text.js";
 import { formatCpuUsage, formatMemoryUsage, formatUptime, getSystemLoad } from "#utilities/vote.js";
 import { pipeline } from "node:stream/promises";
 
@@ -73,7 +74,7 @@ async function recommend(req, res) {
     {
       $match: {
         _id: { $ne: new mongoose.Types.ObjectId(id) },
-        $or: [{ keywords: { $in: keywords } }, { keywords: { $regex: keywords.join("|"), $options: "i" } }],
+        $or: [{ keywords: { $in: keywords } }, { keywords: { $regex: keywords.map(escapeRegex).join("|"), $options: "i" } }],
       },
     },
     { $sample: { size: 5 } },

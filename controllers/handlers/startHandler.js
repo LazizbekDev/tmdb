@@ -14,7 +14,7 @@ import { parseReferrer, confirmReferral } from "#utilities/referral.js";
 import { sendUnlockReaction } from "#utilities/aiReaction.js";
 import { isAdminFrom } from "#utilities/adminUserSearch.js";
 import { isUnverified, rememberStartPayload, sendCaptcha } from "#utilities/captcha.js";
-import { escapeHtml } from "#utilities/text.js";
+import { escapeHtml, escapeRegex } from "#utilities/text.js";
 
 function buildCaption(name, baseCaption, botUsername, similarItems, trendingItems) {
   let newCaption = `🎬 <b>${escapeHtml(name.toUpperCase())}</b>\n\n`;
@@ -58,7 +58,7 @@ async function sendMovieDeepLink(ctx, movie, user, isMember, hasAccessedBefore, 
 
   if (targetTags.length > 0) {
     const regexQueries = targetTags.map(tag => ({
-      keywords: { $regex: '#' + tag, $options: 'i' }
+      keywords: { $regex: `#${escapeRegex(tag)}`, $options: 'i' }
     }));
     const candidates = await Movie.find({
       _id: { $ne: movie._id },
@@ -151,7 +151,7 @@ async function sendSeriesDeepLink(ctx, series, user, isMember, hasAccessedBefore
   let similarItems = [];
   if (targetTags.length > 0) {
     const regexQueries = targetTags.map(tag => ({
-      keywords: { $regex: '#' + tag, $options: 'i' }
+      keywords: { $regex: `#${escapeRegex(tag)}`, $options: 'i' }
     }));
     const movieMatches = await Movie.find({
       _id: { $ne: series._id },

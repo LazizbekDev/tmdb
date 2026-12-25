@@ -4,7 +4,7 @@ import User from "#model/User.js";
 import { adminNotifier } from "#utilities/admin_notifier.js";
 import { extractGenres } from "#utilities/utilities.js";
 import { isGoneError, removeBlockedUser } from "#utilities/blockedUsers.js";
-import { escapeHtml } from "#utilities/text.js";
+import { escapeHtml, escapeRegex } from "#utilities/text.js";
 
 const shorten = (text = "", max = 700) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
@@ -13,7 +13,7 @@ async function findSuggestion(excludeIds, genres) {
   const base = { _id: { $nin: excludeIds }, teaser: { $exists: true, $ne: "" } };
   const filters = [base];
   if (genres.length) {
-    const genreRegex = new RegExp(`#(${genres.join("|")})`, "i");
+    const genreRegex = new RegExp(`#(${genres.map(escapeRegex).join("|")})`, "i");
     filters.unshift({ ...base, keywords: { $elemMatch: { $regex: genreRegex } } });
   }
 

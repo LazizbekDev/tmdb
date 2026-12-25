@@ -17,7 +17,7 @@ Yangi va o'zgartirilgan kod uchun majburiy. Eski kod bularning hammasiga hali mo
 - Admin amali serverda tekshiriladi: tugmalar `adminGuard.js` da, buyruqlar va API o'z handler'ida. Yangi joyda `checkIsAdmin` / `isAdminFrom` ishlatiladi, solishtirish qayta yozilmaydi.
 - Yangi HTTP endpoint sukut bo'yicha `checkAdmin` bilan yopiq. Ochiq bo'lsa faqat kerakli maydonlar qaytadi, `accessedBy` kabi user ma'lumoti hech qachon.
 - `parse_mode: "HTML"` ga tushadigan user, AI va baza matni (`<`, `>`, `&`) escape qilinadi.
-- User matni `$regex` ga `cleanText` yoki regex-escape orqali o'tadi. Tozalangandan keyin bo'sh qolsa qidiruv to'xtatiladi: bo'sh regex hamma narsaga mos keladi.
+- User matni va kalit so'z `$regex` ga `cleanText` yoki `escapeRegex` orqali o'tadi. Tozalangandan keyin bo'sh qolsa qidiruv to'xtatiladi: bo'sh regex hamma narsaga mos keladi.
 - `callback_data` va deep link qiymatlari tashqi ma'lumot sifatida tekshiriladi.
 
 ## 3. Ma'lumotlar bazasi

@@ -1,4 +1,5 @@
 import Movie from "#model/MovieModel.js";
+import { escapeRegex } from "#utilities/text.js";
 
 export async function linkMovies(prevId, nextId) {
   if (String(prevId) === String(nextId)) {
@@ -77,7 +78,7 @@ export async function searchMoviesForLink(query, excludeId, limit = 5) {
     _id: { $ne: excludeId },
     $or: [
       { cleanedName: { $regex: cleaned, $options: "i" } },
-      { name: { $regex: query.trim(), $options: "i" } },
+      { name: { $regex: escapeRegex(query.trim()), $options: "i" } },
     ],
   })
     .select("name")
