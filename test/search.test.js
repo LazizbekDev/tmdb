@@ -47,10 +47,10 @@ describe("inline qidiruvda topilmagan nom", needsMongo, () => {
 
   before(async () => {
     stopMongo = await startMongo();
-    api = await fakeTelegramApi();
+    api = fakeTelegramApi();
   });
   after(async () => {
-    await api?.stop();
+    api?.stop();
     await stopMongo?.();
   });
 

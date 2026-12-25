@@ -56,11 +56,11 @@ describe("captcha javobi (baza)", needsMongo, () => {
 
   before(async () => {
     stopMongo = await startMongo();
-    api = await fakeTelegramApi();
+    api = fakeTelegramApi();
     await User.init();
   });
   after(async () => {
-    await api?.stop();
+    api?.stop();
     await stopMongo?.();
   });
   beforeEach(async () => {

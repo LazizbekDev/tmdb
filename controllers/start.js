@@ -1,5 +1,5 @@
-import fetch from "node-fetch";
 import NodeCache from "node-cache";
+import { Telegram, TelegramError } from "telegraf";
 import User from "#model/User.js";
 import { isAdminFrom } from "#utilities/adminUserSearch.js";
 import startMessages from "#utilities/messages/startMessage.js";
@@ -14,22 +14,30 @@ export const isMemberStatus = (member) =>
 export const setMembershipCache = (userId, isMember) =>
     isMember ? memberCache.set(Number(userId), true) : memberCache.del(Number(userId));
 
+// Telegraf tarmoq xatosidan tokenni o'chiradi, oddiy fetch esa uni log'ga chiqarib yuborardi
+async function getChannelMember(userId) {
+    try {
+        return await new Telegram(process.env.BOT_TOKEN).getChatMember(process.env.ID, Number(userId));
+    } catch (error) {
+        if (error instanceof TelegramError) {
+            return null;
+        }
+        throw error;
+    }
+}
+
 // true — a'zo, false — a'zo emas, null — aniqlab bo'lmadi (Telegram xatosi)
 export const fetchMembership = async (userId) => {
     if (memberCache.get(Number(userId))) {
         return true;
     }
 
-    const response = await fetch(
-        `https://api.telegram.org/bot${process.env.BOT_TOKEN}/getChatMember?chat_id=${process.env.ID}&user_id=${userId}`
-    );
-    const data = await response.json();
-
-    if (!data.result?.status) {
+    const member = await getChannelMember(userId);
+    if (!member?.status) {
         return null;
     }
 
-    const isMember = isMemberStatus(data.result);
+    const isMember = isMemberStatus(member);
     setMembershipCache(userId, isMember);
     return isMember;
 };

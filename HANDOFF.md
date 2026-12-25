@@ -29,6 +29,14 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: a'zolik so'rovi
+
+- **Qilindi:** `controllers/start.js` dagi `getChatMember` Telegraf mijozi orqali ketadi. Avval Telegram'ga ulanib bo'lmasa, xato matni bilan token server log'iga tushardi.
+- **Qarorlar:** natija o'zgarmadi: Telegram rad etsa `null` (aniqlab bo'lmadi), tarmoq xatosi yuqoriga chiqadi. Egasi: sayt hozircha muhim emas, avval bot va mini app.
+- **Tekshirildi:** `npm test` (`test/membership.test.js`); eski va yangi kod lokal soxta Telegram serverida.
+- **Tekshirilmadi:** haqiqiy bot.
+- **Qoldi:** deploy.
+
 ### 2026-12-25: uzun nomli "Send Request"
 
 - **Qilindi:** inline qidiruvda topilmagan nom uzun bo'lsa ham "Send Request" chiqadi. Avval tugma ma'lumoti va natija `id` si 64 baytdan oshib, Telegram butun javobni rad etardi.
@@ -58,11 +66,3 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Qarorlar:** yangi paket qo'shilmadi. Bazali testlar kompyuterdagi `mongod` ni vaqtinchalik papkada ochadi, chunki limit va taklif atomar so'rovlarga tayanadi. Testda Telegram javobi soxta, boshqa https so'rov xato beradi.
 - **Tekshirildi:** kod nusxasiga 21 ta xato ataylab kiritildi, hammasini testlar ushladi. 10 marta ketma-ket va `mongod` siz ham ishga tushirildi.
 - **Qoldi:** yo'q.
-
-### 2026-12-25: "New season" oqimi
-
-- **Qilindi:** admin serial nomini yozadi, ro'yxatdan tanlaydi (`new_season_<id>`) va epizodlarni yuboradi. Fasl raqami avtomatik. Avval nom feedback bo'lib ketardi.
-- **Qarorlar:** epizodlar mavjud "Add a new episode" qadami orqali darhol bazaga yoziladi. Ulanmagan `controllers/series/seasons/` o'chirildi: u epizodlarni faqat session'da saqlardi va birinchi topilgan serialni so'ramay tanlardi. Oxirgi fasl bo'sh bo'lsa, yangisi ochilmaydi, o'sha to'ldiriladi.
-- **Tekshirildi:** soxta Telegram va lokal MongoDB: 5 ta video birdaniga, 10+ fasl, fasli yo'q va oxirgi fasli bo'sh serial, topilmagan nom, bekor qilish, o'chirilgan serial, oddiy user, eski "Add a new episode".
-- **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** deploy.
