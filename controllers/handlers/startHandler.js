@@ -283,7 +283,7 @@ export async function handleStart(ctx) {
       return startOnboarding(ctx, user);
     }
 
-    startMessage(ctx);
+    return await startMessage(ctx);
   } catch (error) {
     console.error("❌ Error in handleStart:", error);
     return ctx.reply("⚠️ Something went wrong. Please try again later.");

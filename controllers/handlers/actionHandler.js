@@ -278,7 +278,8 @@ export function handleActionButtons(bot) {
     const targetUserId = ctx.match[1];
     ctx.session.step = `chatting_with_${targetUserId}`;
     await ctx.answerCbQuery(`Chat started with ${targetUserId}`);
-    await ctx.reply(`💬 <b>Chat Mode Enabled</b>\n\nAny message you send now will be forwarded to the user (ID: <code>${targetUserId}</code>).\n\nType <code>/endchat</code> to exit.`, {
+    // ctx.reply inline xabarda ishlamaydi (chat yo'q)
+    await ctx.telegram.sendMessage(ctx.chat?.id ?? ctx.from.id, `💬 <b>Chat Mode Enabled</b>\n\nAny message you send now will be forwarded to the user (ID: <code>${targetUserId}</code>).\n\nType <code>/endchat</code> to exit.`, {
       parse_mode: "HTML",
       reply_markup: {
         inline_keyboard: [[{ text: "❌ End Chat", callback_data: "end_chat" }]]

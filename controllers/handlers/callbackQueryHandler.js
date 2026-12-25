@@ -47,8 +47,9 @@ export function handleCallbackQueries(bot) {
   bot.on("callback_query", async (ctx) => {
     const callbackData = ctx.callbackQuery.data;
     const userId = ctx.from.id;
-    const messageId = ctx.callbackQuery.message.message_id;
-    const chatId = ctx.callbackQuery.message.chat.id;
+    // Inline xabar tugmasida message bo'lmaydi
+    const messageId = ctx.callbackQuery.message?.message_id;
+    const chatId = ctx.callbackQuery.message?.chat.id;
 
     try {
       if (isOnboardingCallback(callbackData)) {
@@ -465,8 +466,12 @@ export function handleCallbackQueries(bot) {
       }
     } catch (error) {
       console.error("Error handling callback query:", error);
-      await ctx.reply("An error occurred while processing your request.");
       await adminNotifier(bot, error, ctx, "Callback query handling error");
+      if (ctx.chat) {
+        await ctx.reply("An error occurred while processing your request.");
+      } else {
+        await ctx.answerCbQuery("An error occurred while processing your request.");
+      }
     }
   });
 }
