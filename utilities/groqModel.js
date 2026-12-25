@@ -7,3 +7,7 @@ export const groqModelParams = () => ({
   // gpt-oss "reasoning" modeli: tezroq javob uchun eng past daraja
   ...(!process.env.GROQ_MODEL && { reasoning_effort: "low", include_reasoning: false }),
 });
+
+// Groq javob bermay qolsa so'rov cheksiz osilib turmasin
+const GROQ_TIMEOUT_MS = 15 * 1000;
+export const groqTimeout = () => AbortSignal.timeout(GROQ_TIMEOUT_MS);

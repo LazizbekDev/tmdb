@@ -299,7 +299,9 @@ export async function handleTextInput(ctx, bot) {
         );
         break;
       default:
-        await searchAndReply(ctx, messageText, bot);
+        // Kutilmaydi: sekin AI qidiruvi boshqa userlarni to'xtatib turmasin.
+        // Session'ga faqat birinchi await'gacha yozadi, xatoni o'zi ushlaydi.
+        searchAndReply(ctx, messageText, bot);
     }
   } catch (error) {
     console.error("🚨 Error handling text input:", error);

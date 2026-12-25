@@ -1,11 +1,12 @@
 import fetch from "node-fetch";
-import { GROQ_URL, groqModelParams } from "#utilities/groqModel.js";
+import { GROQ_URL, groqModelParams, groqTimeout } from "#utilities/groqModel.js";
 
 
 export async function getAiSuggestions(query) {
   try {
     const response = await fetch(GROQ_URL, {
       method: "POST",
+      signal: groqTimeout(),
       headers: {
         "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
         "Content-Type": "application/json"
@@ -48,6 +49,7 @@ export async function generateMediaInfoWithAI(title, isSeries = false) {
     const type = isSeries ? "series" : "movie";
     const response = await fetch(GROQ_URL, {
       method: "POST",
+      signal: groqTimeout(),
       headers: {
         "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
         "Content-Type": "application/json"

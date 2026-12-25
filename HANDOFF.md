@@ -25,6 +25,14 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: AI orqali kino qo'shish tuzatildi
+
+- **Qilindi:** `actions.js` da matn va media handler'lari `return` qilinadi, session endi to'liq saqlanadi. Groq so'rovlariga 15 soniya timeout qo'yildi (`groqTimeout`).
+- **Qarorlar:** user qidiruvi (`searchAndReply`) ataylab kutilmaydi, sekin AI javobi boshqalarni to'xtatib turmasin. Admin AI bilan kontent qo'shayotganda bot eng ko'pi 15 soniya band bo'lishi mumkin.
+- **Tekshirildi:** lint; soxta Telegram, baza va Groq bilan AI/qo'lda kino va serial qo'shish, Groq javob bermagan holat.
+- **Tekshirilmadi:** haqiqiy bot va Groq.
+- **Qoldi:** deploy.
+
 ### 2026-12-25: bot to'xtab qolishi tuzatildi
 
 - **Qilindi:** `bot.js` ga `bot.catch` va `unhandledRejection` himoyasi qo'shildi, ikkalasi ham log yozadi va adminga xabar beradi. Inline xabardagi "Send Request", "Opened content", "Chat" tugmalari tuzatildi. `/start` dagi `startMessage` kutiladigan bo'ldi.

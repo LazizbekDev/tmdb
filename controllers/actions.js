@@ -104,16 +104,17 @@ export default function setupActions(bot) {
   // Handle action buttons
   handleActionButtons(bot);
 
+  // return shart: session faqat handler tugagach saqlanadi
   // Handle video and document messages
   bot.on(["video", "document"], (ctx) => {
     if (ctx.message.via_bot) {return;}
-    handleVideoOrDocument(ctx);
+    return handleVideoOrDocument(ctx);
   });
 
   // Handle text input
   bot.on("text", (ctx) => {
     if (ctx.message.via_bot) {return;}
-    handleTextInput(ctx, bot);
+    return handleTextInput(ctx, bot);
   });
 
   // Handle callback queries

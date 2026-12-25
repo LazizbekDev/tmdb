@@ -1,5 +1,5 @@
 import fetch from "node-fetch";
-import { GROQ_URL, groqModelParams } from "#utilities/groqModel.js";
+import { GROQ_URL, groqModelParams, groqTimeout } from "#utilities/groqModel.js";
 import { extractGenres } from "#utilities/utilities.js";
 
 
@@ -98,6 +98,7 @@ export async function generateFilmReaction(content, userGenres = []) {
   try {
     const response = await fetch(GROQ_URL, {
       method: "POST",
+      signal: groqTimeout(),
       headers: {
         Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
         "Content-Type": "application/json",
