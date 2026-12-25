@@ -10,4 +10,4 @@ export const groqModelParams = () => ({
 
 // Groq javob bermay qolsa so'rov cheksiz osilib turmasin
 const GROQ_TIMEOUT_MS = 15 * 1000;
-export const groqTimeout = () => AbortSignal.timeout(GROQ_TIMEOUT_MS);
+export const groqTimeout = (ms = GROQ_TIMEOUT_MS) => AbortSignal.timeout(ms);

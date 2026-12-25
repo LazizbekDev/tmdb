@@ -21,5 +21,9 @@ export default [
       "curly": "error",
       "object-shorthand": "error"
     }
+  },
+  {
+    files: ["public/**/*.js"],
+    languageOptions: { globals: globals.browser }
   }
 ];

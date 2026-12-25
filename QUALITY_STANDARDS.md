@@ -13,7 +13,7 @@ Yangi va o'zgartirilgan kod uchun majburiy. Eski kod bularning hammasiga hali mo
 ## 2. Xavfsizlik
 
 - `BOT_TOKEN` va boshqa maxfiy qiymatlar URL, API javobi, log yoki klientga tushmaydi. `initData` ham log qilinmaydi.
-- Admin amali serverda, amalning o'zida tekshiriladi. Yangi joyda `checkIsAdmin` / `isAdminFrom` ishlatiladi, solishtirish qayta yozilmaydi.
+- Admin amali serverda tekshiriladi: tugmalar `adminGuard.js` da, buyruqlar va API o'z handler'ida. Yangi joyda `checkIsAdmin` / `isAdminFrom` ishlatiladi, solishtirish qayta yozilmaydi.
 - Yangi HTTP endpoint sukut bo'yicha `checkAdmin` bilan yopiq. Ochiq bo'lsa faqat kerakli maydonlar qaytadi, `accessedBy` kabi user ma'lumoti hech qachon.
 - `parse_mode: "HTML"` ga tushadigan user, AI va baza matni (`<`, `>`, `&`) escape qilinadi.
 - User matni `$regex` ga `cleanText` yoki regex-escape orqali o'tadi. Tozalangandan keyin bo'sh qolsa qidiruv to'xtatiladi: bo'sh regex hamma narsaga mos keladi.

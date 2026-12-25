@@ -19,11 +19,31 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 - **Kanal posti** `channelPublishAt` bo'yicha har daqiqada tekshiriladi, yuborilgach `channelPostedAt` yoziladi.
 - **Ro'yxat keshi** 1 soat: yangi yoki o'chirilgan kontent ro'yxatda kech aks etadi.
 - **`setupHandlers`** (`controllers/handler.js`) handler'larni ikkinchi marta ro'yxatdan o'tkazadi. Amalda `setupActions` dagilari ishlaydi.
-- **Tashqi qismlar:** admin panel `tmdbase.netlify.app/admin/` (kodi bu repoda yo'q), mini app `public/miniapp/`.
+- **Boshqaruv paneli** shu serverda, `/admin/` manzilida. Admin `/start`, `/stat`, `/admin` yoki menyu tugmasidan ochadi. Faqat `ADMIN_ID` kira oladi.
+- **Tashqi qismlar:** sayt va admin panel `tmdbase.netlify.app` (kodi bu repoda yo'q, hamma so'rovga `telegram-init-data` qo'shadi), mini app `public/miniapp/`, server Render'da.
+- **Teaser videolari** server orqali uzatiladi, shuning uchun Render trafigini sarflaydi. Serverda `URL` env to'g'ri bo'lishi shart.
 
 ## Sessiyalar
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
+
+### 2026-12-25: boshqaruv paneli
+
+- **Qilindi:** mini app panel (Holat, Talab, Kontent, Odamlar) va AI tahlil. Admin `/start` menyusi alohida, user tugmalarisiz. `/stat` va `/admin` qisqa xulosa va panel tugmasini beradi, eski `/stat` hisoboti o'chirildi.
+- **Yangi yig'iladigan ma'lumot:** topilmagan qidiruvlar (`SearchMiss`, 180 kun), inline so'rovlar, supportga yozilgan matnlar (`Feedback`), botni tark etganlar (`ExitLog`). Bular deploy kunidan to'plana boshlaydi.
+- **Qarorlar:** "Hozir chiqarish" postni o'zi yubormaydi, vaqtini belgilaydi, cron yuboradi: ikki marta chiqib ketmaydi. Inline qidiruv talabga yozilmaydi, chunki har harfda ishlaydi. Admin a'zolik tekshiruvi va onboarding'dan ozod.
+- **Shu bilan tuzatildi:** kino so'rovidan keyin `step` tozalanadi.
+- **Tekshirildi:** lokal MongoDB va soxta Telegram/Groq bilan 36 ta tekshiruv, raqamlar mustaqil hisob bilan solishtirildi; brauzerda telefon, kompyuter, yorug' va qorong'i ko'rinish.
+- **Tekshirilmadi:** haqiqiy Telegram ichida, haqiqiy baza va Groq javobining sifati.
+- **Qoldi:** deploy.
+
+### 2026-12-25: API va ruxsat tekshiruvlari
+
+- **Qilindi:** teaserlar o'z serverimiz orqali beriladi (`utilities/teaserFile.js`). Ochiq API javobidan user ma'lumoti olib tashlandi. Admin tugmalari bitta joyda tekshiriladi (`utilities/adminGuard.js`), admin aniqlash bitta funksiyaga yig'ildi (`isAdminFrom`). `middleware/auth.js` da initData 24 soat amal qiladi.
+- **Qarorlar:** `/api/movies*` yopilmadi, chunki ochiq sayt ham undan foydalanadi. `movieUrl` ochiq javobda boolean: sayt faqat bor-yo'qligini tekshiradi.
+- **Tekshirildi:** lint; soxta Telegram va baza bilan 32 ta tekshiruv (API, teaser va Range, tugmalar), oldingi oqimlar qayta.
+- **Tekshirilmadi:** haqiqiy bot, sayt, iOS'da teaser va Story'ga ulashish.
+- **Qoldi:** deploy, NEXT_STEPS dagi qo'lda qilinadigan qadamlar.
 
 ### 2026-12-25: AI orqali kino qo'shish tuzatildi
 

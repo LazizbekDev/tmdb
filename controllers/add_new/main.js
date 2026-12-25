@@ -1,6 +1,7 @@
+import { isAdminFrom } from "#utilities/adminUserSearch.js";
+
 export default async function add(ctx) {
-    const isAdmin = ctx.from.username?.toLowerCase() === process.env.ADMIN?.toLowerCase();
-    if (!isAdmin) {
+    if (!isAdminFrom(ctx.from)) {
         return ctx.reply("You are not authorized to add media files.");
     }
 

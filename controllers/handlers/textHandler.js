@@ -2,7 +2,9 @@ import { lastSearch } from "#utilities/searchState.js";
 import UserSubmission from "#model/FilmRequest.js";
 import Movie from "#model/MovieModel.js";
 import Series from "#model/SeriesModel.js";
+import Feedback from "#model/Feedback.js";
 import { adminNotifier } from "#utilities/admin_notifier.js";
+import { recordSearchMiss } from "#utilities/stats/demand.js";
 import { cleanText, handlePagination, buildGenreRegex } from "#utilities/utilities.js";
 import toAdmin from "#controllers/feedback/toAdmin.js";
 import saveSeries from "#controllers/series/saveSeries.js";
@@ -41,6 +43,7 @@ export async function handleTextInput(ctx, bot) {
       const targetId = step.replace("chatting_with_", "");
       try {
         if (targetId === "admin") {
+          await Feedback.create({ userId, username: ctx.from.username, message: messageText });
           const userLink = `<a href='tg://user?id=${userId}'>${ctx.from.first_name}</a>`;
           const usernameDisplay = ctx.from.username ? ` (@${ctx.from.username})` : "";
           await bot.telegram.sendMessage(process.env.ADMIN_ID, `💬 <b>Message from</b> ${userLink}${usernameDisplay}:\n\n${messageText}`, {
@@ -52,6 +55,7 @@ export async function handleTextInput(ctx, bot) {
           return ctx.reply("✅ Your message has been sent to the admin.");
         } else {
           await bot.telegram.sendMessage(targetId, `💬 <b>Admin Message:</b>\n\n${messageText}`, { parse_mode: "HTML" });
+          await Feedback.updateMany({ userId: Number(targetId), replied: false }, { $set: { replied: true } });
           return ctx.reply("✅ Message sent.");
         }
       } catch (err) {
@@ -259,6 +263,7 @@ export async function handleTextInput(ctx, bot) {
           `👤 <b>Feedback from:</b> ${userLink}${usernameDisplay}\n\n📝 <i>${messageText}</i>\n\nℹ️ to reply: <code>/reply ${userId} Thanks for your feedback ☺️</code>`,
           { parse_mode: "HTML" }
         );
+        delete ctx.session.step;
         await ctx.reply("Thank you! Your request has been submitted.");
         break;
       }
@@ -359,6 +364,9 @@ async function searchAndReply(ctx, messageText, bot) {
         await handlePagination(ctx, bot, page, Movie, Series, limit, aiTitleQuery);
         return;
       }
+
+      // AI ham shu nomdagi kinoni topmadi: demak katalogda yo'q
+      recordSearchMiss(ctx.from.id, messageText);
 
       // 2. If no title matches, try searching by genres suggested by AI
       const genreRegex = buildGenreRegex(aiData.genres);

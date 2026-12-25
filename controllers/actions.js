@@ -7,6 +7,7 @@ import { handleCallbackQueries } from "#controllers/handlers/callbackQueryHandle
 import { handleChatMemberUpdates, handleChannelMemberUpdate } from "#controllers/handlers/chatMemberHandler.js";
 import { handleStart } from "#controllers/handlers/startHandler.js";
 import { CAPTCHA_PREFIX, handleCaptchaCallback, isUnverified, sendCaptcha } from "#utilities/captcha.js";
+import { adminCallbackGuard } from "#utilities/adminGuard.js";
 import replyToUser from "#controllers/feedback/replyToUser.js";
 
 export default function setupActions(bot) {
@@ -88,6 +89,8 @@ export default function setupActions(bot) {
       return sendCaptcha(ctx);
     }
   });
+
+  bot.use(adminCallbackGuard);
 
   // Handle /start command
   bot.start((ctx) => handleStart(ctx));

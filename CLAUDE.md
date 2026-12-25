@@ -43,7 +43,10 @@ Avtomatik testlar va build bosqichi yo'q.
 | `utilities/` | Limit, taklif, captcha, AI, kanal posti, statistika |
 | `utilities/messages/` | Foydalanuvchiga ko'rinadigan matn va klaviaturalar |
 | `model/` | Mongoose modellari |
-| `routes/movies.js`, `middleware/auth.js` | Admin panel uchun HTTP API |
+| `routes/movies.js` | Sayt va eski katalog paneli uchun API |
+| `routes/admin.js`, `public/admin/` | Boshqaruv paneli (mini app): yopiq API va build'siz sahifa |
+| `utilities/stats/` | Panel hisob-kitoblari, talab va AI tahlil |
+| `middleware/auth.js` | Admin so'rovini initData orqali tekshirish |
 | `cronJobs.js` | Kanal postlari, tavsiyalar, watchlist eslatmasi |
 | `public/miniapp/` | Netlify'dagi teaser pleyeri |
 
@@ -68,13 +71,24 @@ Yangilanish yo'li: session → blok tekshiruvi → captcha → `/start` → buyr
 **Callback**
 - `callback_data` 64 baytdan oshmasin.
 - Yangi `bot.action(/.../)` da `^` va `$` ishlat. `callbackQueryHandler.js` da prefikslar tartibi muhim: `save_later_` `save_` dan oldin turadi.
-- Tugma ko'rinmasligi himoya emas. Har bir admin amali handler ichida `checkIsAdmin(ctx)` bilan tekshiriladi.
+- Tugma ko'rinmasligi himoya emas. Yangi admin tugmasi `utilities/adminGuard.js` dagi ro'yxatga qo'shiladi. Admin buyruqlari `checkIsAdmin(ctx)` bilan tekshiriladi.
 
 **Baza**
 - `telegramId` string. ID ro'yxatlari (`savedMovies`, `accessedBy` va h.k.) ham string.
 - Yangi Movie/Series yaratganda `cleanedName` ni o'zing ber: validatsiya `pre("save")` hook'idan oldin ishlaydi.
 - `findByIdAndUpdate` va `updateOne` hook'larni chaqirmaydi. Nom yoki kalit so'z o'zgarsa `save()` ishlat.
 - Hisoblagich va limitlar atomar yangilanadi (namuna: `reserveDailySlot`, `confirmReferral`).
+
+**API va fayllar**
+- `/api/movies*` ochiq saytga ham xizmat qiladi: javob `toPublic`/`forRequest` orqali beriladi.
+- Telegram fayl havolasida token bor. Tashqariga faqat `teaserUrl()` beriladi, videoni `/api/teaser/:fileId` uzatadi.
+
+**Statistika**
+- `AccessLog` faqat birinchi ochishni yozadi, qayta ko'rish yo'q. Panelda bu ochiq aytiladi.
+- Botni bloklagan user bazadan o'chadi, izi faqat `ExitLog` da (sana, kimligi yo'q).
+- Davr va kun hisobi `utilities/stats/period.js` orqali, admin `notAdmin()` bilan chiqarib tashlanadi.
+- Groq'ga faqat yig'ma raqamlar ketadi: user ID, ismi va xabari yuborilmaydi.
+- Panelda matn `textContent` orqali chiqadi, `innerHTML` ishlatilmaydi.
 
 **Biznes qoidalari**
 - `captchaVerified === true` bo'lmagan user kontent, tavsiya va eslatma olmaydi, taklif sifatida ham hisoblanmaydi.

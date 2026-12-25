@@ -7,7 +7,9 @@ import User from "#model/User.js";
 import { handlePagination, checkIsAdmin } from "#utilities/utilities.js";
 import { getTrendingContent } from "#utilities/trending.js";
 import { settingsText, buildSettingsKeyboard } from "#utilities/messages/settingsMessage.js";
-import { buildStatsReport, formatStatsMessage } from "#utilities/stats/index.js";
+import { buildOverview } from "#utilities/stats/overview.js";
+import { formatBrief } from "#utilities/stats/brief.js";
+import { adminPanelRow } from "#utilities/publicUrl.js";
 import { checkUserMembership } from "#controllers/start.js";
 import { helpText, helpKeyboard } from "#utilities/messages/helpMessage.js";
 import { sendReferralPage } from "#utilities/referralPage.js";
@@ -151,27 +153,17 @@ export function handleCommands(bot) {
     }
   });
 
-  bot.command("stat", async (ctx) => {
+  // Qisqa xulosa va panel tugmasi. To'liq statistika va boshqaruv panelda.
+  bot.command(["stat", "admin"], async (ctx) => {
     try {
       if (!checkIsAdmin(ctx)) {
-        return ctx.reply("Sizda bu amalni bajarish uchun ruxsat yo‘q.");
+        return await ctx.reply("Sizda bu amalni bajarish uchun ruxsat yo‘q.");
       }
-
       await ctx.sendChatAction("typing");
-
-      const stats = await buildStatsReport();
-      const message = formatStatsMessage(stats);
-
-      // Telegram hard limit is 4096; split only if needed
-      if (message.length <= 4000) {
-        await ctx.reply(message, { parse_mode: "HTML" });
-        return;
-      }
-
-      const mid = message.lastIndexOf("\n\n", 3900);
-      const splitAt = mid > 0 ? mid : 3900;
-      await ctx.reply(message.slice(0, splitAt), { parse_mode: "HTML" });
-      await ctx.reply(message.slice(splitAt).trim(), { parse_mode: "HTML" });
+      await ctx.reply(formatBrief(await buildOverview(7)), {
+        parse_mode: "HTML",
+        reply_markup: { inline_keyboard: adminPanelRow() },
+      });
     } catch (error) {
       console.error("Error in /stat command:", error);
       await ctx.reply("Statistikani olishda xatolik yuz berdi.");
@@ -186,20 +178,6 @@ export function handleCommands(bot) {
       console.error("Error in /suggest command:", error);
       await ctx.reply("An error occurred while processing your request.");
       await adminNotifier(bot, error, ctx, "Suggest command error");
-    }
-  });
-
-  bot.command("admin", (ctx) => {
-    if (ctx.from.id === parseInt(process.env.ADMIN_ID)) {
-      ctx.reply("Admin panel", {
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: "Admin panelni ochish", web_app: { url: "https://tmdbase.netlify.app/admin/" } }],
-          ],
-        },
-      });
-    } else {
-      ctx.reply("Sizda admin ruxsati yo‘q");
     }
   });
 }

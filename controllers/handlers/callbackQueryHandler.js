@@ -1,6 +1,7 @@
 import Movie from "#model/MovieModel.js";
 import Series from "#model/SeriesModel.js";
 import User from "#model/User.js";
+import UserSubmission from "#model/FilmRequest.js";
 import { adminNotifier } from "#utilities/admin_notifier.js";
 import { getContentById, sendUpdateMessage } from "#utilities/updateFilm.js";
 import { handlePagination, checkIsAdmin, findContentById, getWatchlistToggleButton, generateInteractiveKeyboard } from "#utilities/utilities.js";
@@ -267,6 +268,7 @@ export function handleCallbackQueries(bot) {
         return ctx.answerCbQuery();
       } else if (callbackData.startsWith("request_")) {
         const query = callbackData.replace("request_", "");
+        await UserSubmission.create({ userId, name: ctx.from.first_name, request: query, timestamp: new Date() });
         await ctx.answerCbQuery(`✅ Your request for "${query}" has been submitted successfully!`);
         const userLink = `<a href='tg://user?id=${ctx.from.id}'>${ctx.from.first_name}</a>`;
         const usernameDisplay = ctx.from.username ? ` (@${ctx.from.username})` : "";

@@ -12,6 +12,7 @@ import { recordMovieAccess } from "#utilities/movieAccess.js";
 import { allowContent } from "#utilities/dailyLimit.js";
 import { parseReferrer, confirmReferral } from "#utilities/referral.js";
 import { sendUnlockReaction } from "#utilities/aiReaction.js";
+import { isAdminFrom } from "#utilities/adminUserSearch.js";
 import { isUnverified, rememberStartPayload, sendCaptcha } from "#utilities/captcha.js";
 
 function buildCaption(name, baseCaption, botUsername, similarItems, trendingItems) {
@@ -197,9 +198,7 @@ export async function handleStart(ctx) {
   const userFirstName = ctx.message.from.first_name;
   const userUsername = ctx.message.from.username || "";
   const limit = parseInt(process.env.LIMIT) || 2;
-  const isAdmin =
-    ctx.message.from?.username?.toLowerCase() === process.env.ADMIN?.toLowerCase() ||
-    userId === parseInt(process.env.ADMIN_ID);
+  const isAdmin = isAdminFrom(ctx.from);
 
   try {
     const [isMember, foundUser] = await Promise.all([
@@ -240,7 +239,7 @@ export async function handleStart(ctx) {
       await confirmReferral(ctx.telegram, userId);
     }
 
-    if (!isMember && user.accessCount >= limit) {
+    if (!isAdmin && !isMember && user.accessCount >= limit) {
       return sendHardGate(ctx, limit);
     }
 
@@ -279,7 +278,7 @@ export async function handleStart(ctx) {
       );
     }
 
-    if (!user.onboardingCompleted) {
+    if (!isAdmin && !user.onboardingCompleted) {
       return startOnboarding(ctx, user);
     }
 

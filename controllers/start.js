@@ -1,6 +1,7 @@
 import fetch from "node-fetch";
 import NodeCache from "node-cache";
 import User from "#model/User.js";
+import { isAdminFrom } from "#utilities/adminUserSearch.js";
 import startMessages from "#utilities/messages/startMessage.js";
 
 // Faqat ijobiy natija keshlanadi: kanalga hozirgina qo'shilgan user darhol o'tadi
@@ -46,10 +47,6 @@ export const startMessage = async (ctx) => {
   }
 
   const userId = from.id;
-  const isAdmin =
-    from?.username?.toLowerCase() === process.env.ADMIN?.toLowerCase() ||
-    userId === parseInt(process.env.ADMIN_ID);
-  const isMember = await checkUserMembership(userId);
 
   const firstName = from.first_name || from.firstName || "there";
   const botUsername = process.env.BOT_USERNAME;
@@ -68,7 +65,12 @@ export const startMessage = async (ctx) => {
     throw new Error("No reply method available for start message");
   };
 
-  if (isMember) {
+  if (isAdminFrom(from)) {
+    const { text, keyboard } = startMessages.admin();
+    return sendReply(text, { parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard } });
+  }
+
+  if (await checkUserMembership(userId)) {
     await User.findOneAndUpdate(
       { telegramId: userId },
       { $set: { isSubscribed: true } },
@@ -77,7 +79,6 @@ export const startMessage = async (ctx) => {
 
     const messageData = startMessages.subscribed(
       firstName,
-      isAdmin,
       botUsername
     );
 

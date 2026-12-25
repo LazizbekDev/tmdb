@@ -1,7 +1,18 @@
 import Movie from "#model/MovieModel.js";
-import { checkAdmin } from "#middleware/auth.js";
+import { checkAdmin, isAdminRequest } from "#middleware/auth.js";
+import { getTeaserPath, isTeaser, teaserUrl } from "#utilities/teaserFile.js";
 import axios from "axios";
 import mongoose from "mongoose";
+import { pipeline } from "node:stream/promises";
+
+// Sayt hammaga ochiq: userlar ID'si va kino fayli faqat adminga beriladi.
+// Sayt movieUrl'ning bor-yo'qligini tekshiradi, shuning uchun boolean qoladi.
+const toPublic = (movie) => {
+  const result = { ...movie, movieUrl: Boolean(movie.movieUrl) };
+  delete result.accessedBy;
+  return result;
+};
+const forRequest = (req, movie) => (isAdminRequest(req) ? movie : toPublic(movie));
 
 export default function setupRoutes(app) {
   // Health check route
@@ -35,7 +46,8 @@ export default function setupRoutes(app) {
   app.get("/api/movies", async (req, res) => {
     try {
       const movies = await Movie.find().lean();
-      res.json(movies);
+      const isAdmin = isAdminRequest(req);
+      res.json(isAdmin ? movies : movies.map(toPublic));
     } catch (err) {
       console.error("Filmlarni olishda xato:", err);
       res.status(500).json({ error: "Filmlarni olishda xatolik" });
@@ -49,7 +61,7 @@ export default function setupRoutes(app) {
       if (!movie) {
         return res.status(404).json({ error: "Film topilmadi" });
       }
-      res.json(movie);
+      res.json(forRequest(req, movie));
     } catch (err) {
       console.error("Filmni olishda xato:", err);
       res.status(500).json({ error: "Filmni olishda xatolik" });
@@ -93,7 +105,7 @@ app.get("/api/recommendations/:id", async (req, res) => {
     ]);
 
     console.log("Recommendations found:", recommendations.length);
-    res.json(recommendations);
+    res.json(recommendations.map((movie) => forRequest(req, movie)));
   } catch (err) {
     console.error("Error in /recommendations/:id:", {
       message: err.message,
@@ -222,23 +234,59 @@ app.get("/api/recommendations/:id", async (req, res) => {
     }
   });
 
-  // Fayl URL’ini olish
+  // Teaser havolasi (sayt va admin panel uchun)
   app.get("/api/file/:fileId", async (req, res) => {
     try {
-      const fileId = req.params.fileId;
-      const response = await axios.get(
-        `https://api.telegram.org/bot${process.env.BOT_TOKEN}/getFile?file_id=${fileId}`
-      );
-      if (!response.data.ok) {
-        throw new Error("Faylni olishda xato");
+      const { fileId } = req.params;
+      if (!(await isTeaser(fileId))) {
+        return res.status(404).json({ error: "Teaser topilmadi" });
       }
-      const filePath = response.data.result.file_path;
-      const fileUrl = `https://api.telegram.org/file/bot${process.env.BOT_TOKEN}/${filePath}`;
-      console.log("Fayl URL:", fileUrl);
-      res.json({ fileUrl });
+      await getTeaserPath(fileId);
+      res.json({ fileUrl: teaserUrl(fileId) });
     } catch (err) {
-      console.error("Fayl URL’ini olishda xato:", err);
+      console.error("Teaser havolasini olishda xato:", err.message);
       res.status(500).json({ error: "Faylni olishda xatolik" });
+    }
+  });
+
+  // Teaser videosini Telegram'dan uzatadi: token serverdan chiqmaydi
+  app.get("/api/teaser/:fileId", async (req, res) => {
+    try {
+      const { fileId } = req.params;
+      if (!(await isTeaser(fileId))) {
+        return res.status(404).json({ error: "Teaser topilmadi" });
+      }
+
+      const filePath = await getTeaserPath(fileId);
+      const upstream = await axios.get(
+        `https://api.telegram.org/file/bot${process.env.BOT_TOKEN}/${filePath}`,
+        {
+          responseType: "stream",
+          decompress: false,
+          timeout: 15000,
+          // iOS videoni faqat Range bilan ochadi
+          headers: { "Accept-Encoding": "identity", ...(req.headers.range && { Range: req.headers.range }) },
+        }
+      );
+
+      res.status(upstream.status);
+      for (const name of ["content-length", "content-range", "accept-ranges"]) {
+        if (upstream.headers[name]) {
+          res.setHeader(name, upstream.headers[name]);
+        }
+      }
+      res.setHeader("Content-Type", "video/mp4");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      await pipeline(upstream.data, res);
+    } catch (err) {
+      // Tomoshabin videoni yopib qo'ysa ham shu yerga tushadi.
+      // Faqat message: axios xatosining o'zida tokenli havola bor.
+      if (err.code !== "ERR_STREAM_PREMATURE_CLOSE") {
+        console.error("Teaser uzatishda xato:", err.message);
+      }
+      if (!res.headersSent) {
+        res.status(502).json({ error: "Teaserni olishda xatolik" });
+      }
     }
   });
 }

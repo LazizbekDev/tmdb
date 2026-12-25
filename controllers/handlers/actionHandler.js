@@ -213,7 +213,7 @@ export function handleActionButtons(bot) {
     }
   });
 
-  bot.action(/admin_user_list_(\d+)/, async (ctx) => {
+  bot.action(/^admin_user_list_(\d+)$/, async (ctx) => {
     const page = parseInt(ctx.match[1], 10);
     const { handleUserList } = await import("#utilities/userList.js");
     await handleUserList(ctx, bot, page);
@@ -274,7 +274,7 @@ export function handleActionButtons(bot) {
     }
   });
 
-  bot.action(/chat_with_(.+)/, async (ctx) => {
+  bot.action(/^chat_with_(.+)$/, async (ctx) => {
     const targetUserId = ctx.match[1];
     ctx.session.step = `chatting_with_${targetUserId}`;
     await ctx.answerCbQuery(`Chat started with ${targetUserId}`);
@@ -484,7 +484,7 @@ export function handleActionButtons(bot) {
       const keyboard = generateSeriesKeyboard(series, seasonNum, episodeNum);
       
       const userId = ctx.from.id;
-      const isAdmin = userId === parseInt(process.env.ADMIN_ID) || ctx.from.username?.toLowerCase() === process.env.ADMIN?.toLowerCase();
+      const isAdmin = checkIsAdmin(ctx);
       const user = await User.findOne({ telegramId: userId.toString() }).select("savedMovies").lean();
       const isInWatchlist = user?.savedMovies?.includes(series._id.toString());
       

@@ -4,9 +4,11 @@ export function isAdminFrom(from) {
   if (!from) {
     return false;
   }
+  // ADMIN bo'sh bo'lsa username'siz user admin bo'lib qolmasin
+  const adminUsername = process.env.ADMIN?.toLowerCase();
   return (
     from.id === parseInt(process.env.ADMIN_ID, 10) ||
-    from.username?.toLowerCase() === process.env.ADMIN?.toLowerCase()
+    (Boolean(adminUsername) && from.username?.toLowerCase() === adminUsername)
   );
 }
 

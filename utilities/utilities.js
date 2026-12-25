@@ -1,10 +1,11 @@
-import NodeCache from "node-cache";
 import formatList, { generatePaginationButtons } from "#controllers/list/formatList.js";
 import MovieModel from "#model/MovieModel.js";
 import SeriesModel from "#model/SeriesModel.js";
 import { adminNotifier } from "#utilities/admin_notifier.js";
 import { getPaginatedData } from "#utilities/pagination.js";
 import { getLinkedNeighbors } from "#utilities/movieLinks.js";
+import { isAdminFrom } from "#utilities/adminUserSearch.js";
+import { getTeaserPath, teaserUrl } from "#utilities/teaserFile.js";
 
 // Hashtaglardan toza genre'larni chiqarish
 export function extractGenres(keywords) {
@@ -141,18 +142,6 @@ export const sendJoinWarning = async (ctx) => {
   return sendSoftJoin(ctx);
 };
 
-// getFile natijasi Telegramda kamida 1 soat yaroqli
-const teaserPathCache = new NodeCache({ stdTTL: 50 * 60 });
-
-const getTeaserPath = async (telegram, fileId) => {
-  let filePath = teaserPathCache.get(fileId);
-  if (filePath === undefined) {
-    filePath = (await telegram.getFile(fileId)).file_path;
-    teaserPathCache.set(fileId, filePath);
-  }
-  return filePath;
-};
-
 export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAdmin, selectedReaction = null) => {
   const keyboard = [];
 
@@ -216,10 +205,9 @@ export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAd
   let videoUrl = "";
   try {
     if (item.teaser) {
-      const filePath = await getTeaserPath(ctx.telegram, item.teaser);
-      // WARNING: Passing BOT_TOKEN inside the URL exposes it strictly on the client side. 
-      // It is heavily advised to proxy this via your own server endpoint.
-      videoUrl = `https://api.telegram.org/file/bot${process.env.BOT_TOKEN}/${filePath}`;
+      // 20 MB dan katta faylni Telegram bermaydi: bunda tugma ko'rsatilmaydi
+      await getTeaserPath(item.teaser);
+      videoUrl = teaserUrl(item.teaser);
     }
   } catch (error) {
     console.error("Failed to generate file URL for story sharing:", error);
@@ -243,9 +231,7 @@ export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAd
   return keyboard;
 };
 
-export const checkIsAdmin = (ctx) => {
-  return ctx.from?.id === parseInt(process.env.ADMIN_ID) || ctx.from?.username?.toLowerCase() === process.env.ADMIN?.toLowerCase();
-};
+export const checkIsAdmin = (ctx) => isAdminFrom(ctx.from);
 
 export const findContentById = async (Movie, Series, id) => {
   let content = await Movie.findById(id);

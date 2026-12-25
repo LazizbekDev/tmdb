@@ -1,11 +1,11 @@
 import Feedback from "#model/Feedback.js";
 import User from "#model/User.js";
+import { isAdminFrom } from "#utilities/adminUserSearch.js";
 
 export default async function replyToUser(bot) {
     bot.command("reply", async (ctx) => {
         try {
-            const isAdmin =
-                ctx.message.from?.username?.toLowerCase() === process.env.ADMIN;
+            const isAdmin = isAdminFrom(ctx.from);
             if (!isAdmin) {
                 return ctx.reply("Sorry, this feature only for admin");
             }
@@ -32,7 +32,7 @@ export default async function replyToUser(bot) {
             );
 
             // Update the feedback as replied
-            await Feedback.findOneAndUpdate(
+            await Feedback.updateMany(
                 { userId, replied: false },
                 { replied: true }
             );
@@ -50,8 +50,7 @@ export default async function replyToUser(bot) {
 
     bot.command("messages", async (ctx) => {
         try {
-            const isAdmin =
-                ctx.message.from?.username?.toLowerCase() === process.env.ADMIN;
+            const isAdmin = isAdminFrom(ctx.from);
 
             if (!isAdmin) {
                 return ctx.reply("Sorry, this feature only for admin");
