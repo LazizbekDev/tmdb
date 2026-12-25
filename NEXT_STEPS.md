@@ -13,15 +13,15 @@ Epizodlar navbati push qilingan. HTML escape, kirillcha qidiruv va kalit so'zdag
 - [ ] Botda `Дюна` deb qidirib ko'rish: inglizcha nomdagi kino yoki "topilmadi" chiqishi kerak, butun katalog emas.
 - [ ] "➕ New season" orqali sinov serialiga yangi fasl qo'shib, uni user sifatida ochib ko'rish.
 - [ ] Istalgan chatda bot orqali katalogda yo'q uzun nomni qidirib, "Send Request" adminga yetib kelishini tekshirish.
-- [ ] Kanalga a'zo va a'zo bo'lmagan akkauntdan kino ochib ko'rish.
+- [ ] Kanalga a'zo va a'zo bo'lmagan akkauntdan havola orqali kino va serial ochib ko'rish.
 - [ ] Kinoda "Liked" bosib, uni qayta ochganda ✓ turishini va panelda soni ko'rinishini tekshirish.
 
 ## Navbat
 
 Avval bot va mini app.
 
-1. **`startHandler.js` ni bo'lish.** Kino va serial yuborish funksiyalari uzun va bir-birini takrorlaydi.
-2. **Teaser pleyeri.** `public/miniapp/index.html` 418 qator, yarmidan ko'pi CSS. Ajratishdan oldin `netlify.toml` ni tuzatish kerak: u hamma faylga `text/html` turini belgilashga mo'ljallangan.
+1. **Teaser pleyeri.** `public/miniapp/index.html` 418 qator, yarmidan ko'pi CSS. Ajratishdan oldin `netlify.toml` ni tuzatish kerak: u hamma faylga `text/html` turini belgilashga mo'ljallangan.
+2. **Epizodsiz serial.** Ochilganda video kelmaydi, lekin ko'rish va kunlik limitdan bitta joy sanaladi.
 
 ## Keyinroq: sayt
 

@@ -39,7 +39,7 @@ Build bosqichi yo'q. Testlar `test/` da (`node:test`). Bazali testlar vaqtinchal
 | `index.js` | Express, baza, bot va cron'larni ishga tushiradi |
 | `bot.js` | Session, so'ng handler'larni ulaydi |
 | `controllers/actions.js` | Middleware'lar va handler'lar tartibi (asosiy kirish nuqtasi) |
-| `controllers/handlers/` | start, buyruq, matn, media, a'zolik, onboarding |
+| `controllers/handlers/` | start, havoladan kontent ochish (`sharedContent.js`), buyruq, matn, media, a'zolik, onboarding |
 | `controllers/callbacks/` | Tugmalar, mavzu bo'yicha. `index.js` hammasini ulaydi |
 | `controllers/steps/` | `session.step` bo'yicha matn va media qadamlari. `index.js` qadamni topadi |
 | `controllers/textSearch.js`, `controllers/search.js` | Chatdagi va inline qidiruv |

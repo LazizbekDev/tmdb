@@ -29,6 +29,14 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: `startHandler.js` bo'lindi
+
+- **Qilindi:** 272 qatorli fayl to'rtga ajratildi: `startHandler.js` (user, captcha, limit), `sharedContent.js` (kino va serialni bitta yo'l bilan yuborish), `utilities/similarContent.js`, `utilities/messages/contentMessage.js`. Xatti-harakat o'zgarmadi.
+- **Qarorlar:** kino va serial orasidagi eski farqlar ataylab saqlandi: a'zo bo'lmagan userga serial doim himoyalangan, kino faqat birinchi ochishda; o'xshash kontent har xil tanlanadi; serial `accessedMovies` ga yozilmaydi.
+- **Tekshirildi:** eski va yangi kod 304 holatda (16 xil user, 19 xil havola): xabarlar, session va baza bir xil. `npm test` (`test/start.test.js`).
+- **Tekshirilmadi:** haqiqiy bot.
+- **Qoldi:** deploy.
+
 ### 2026-12-25: "Liked" tugmasi
 
 - **Qilindi:** "Liked" `User.likedMovies` ga yoziladi, "Not for me" bilan bir-birini almashtiradi. Kontent qayta ochilganda tanlangan tugmada ✓ turadi. Yoqqan kontent janri tavsiyada 2 hisoblanadi (ochilgani 1, tanlangan sevimli janr 3). Panelda "Ko'pchilikka yoqqan" ro'yxati va kontent oynasida "Yoqtirganlar" bor, AI tahlilga ham yig'ma soni boradi.
@@ -58,13 +66,5 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 
 - **Qilindi:** ulanmagan eski fayllar (`add_new/info.js`, `add_new/teaser.js`, `series/title.js`, `series/teaser.js`) va faqat ular yoqadigan `awaitingSeriesFiles` qadami o'chirildi. `.DS_Store` va `.idea` repodan chiqarilib, `.gitignore` ga yozildi. `LIMIT` `example.env` ga qo'shildi.
 - **Tekshirildi:** lint, `npm test`, soxta Telegram bilan serial qo'shish oqimi boshidan oxirigacha.
-- **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** deploy.
-
-### 2026-12-25: mavjud bo'lmagan sana
-
-- **Qilindi:** `parseScheduleInput` yo'q sanani (`31.02`, `2026-13-45`) rad etadi, admin "Vaqt formati noto'g'ri" javobini oladi. Avval `31.02` jimgina 3-martga rejalashtirilardi.
-- **Qarorlar:** yilsiz `29.02` bu yil yoki keyingi yil kabisa bo'lsa qabul qilinadi, aks holda yilni yozish kerak.
-- **Tekshirildi:** `npm test`; eski va yangi kod 2 yillik barcha sanalarda solishtirildi; qadam soxta ctx bilan.
 - **Tekshirilmadi:** haqiqiy bot.
 - **Qoldi:** deploy.
