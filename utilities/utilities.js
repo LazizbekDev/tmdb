@@ -83,10 +83,10 @@ const PAGE_SIZE = 10;
 const isNotModified = (error) =>
   error?.response?.error_code === 400 && error.response.description?.includes("message is not modified");
 
-async function sendPage(ctx, text, keyboard) {
+async function sendPage(ctx, text, keyboard, reply) {
   const options = { parse_mode: "HTML", reply_markup: { inline_keyboard: keyboard } };
   if (!ctx.callbackQuery) {
-    await ctx.reply(text, options);
+    await reply(text, options);
     return;
   }
   try {
@@ -99,10 +99,17 @@ async function sendPage(ctx, text, keyboard) {
   await ctx.answerCbQuery();
 }
 
+// reply: yangi xabar o'rniga boshqacha javob berish uchun (masalan "qidiryapman" xabarini almashtirish)
 export const handlePagination = async (
   ctx,
   page,
-  { query = {}, prefix = "search_list_", header = null, sort = "new" } = {}
+  {
+    query = {},
+    prefix = "search_list_",
+    header = null,
+    sort = "new",
+    reply = (text, options) => ctx.reply(text, options),
+  } = {}
 ) => {
   const [movies, series] = await Promise.all([
     getPaginatedData(MovieModel, page, PAGE_SIZE, query, sort),
@@ -111,7 +118,7 @@ export const handlePagination = async (
 
   if (movies.data.length === 0 && series.data.length === 0) {
     const text = "😔 No results appeared!";
-    await (ctx.callbackQuery ? ctx.answerCbQuery(text) : ctx.reply(text));
+    await (ctx.callbackQuery ? ctx.answerCbQuery(text) : reply(text));
     return;
   }
 
@@ -120,7 +127,8 @@ export const handlePagination = async (
   await sendPage(
     ctx,
     headerText + formatList(movies.data, series.data, page, PAGE_SIZE),
-    generatePaginationButtons(page, totalPages, prefix, sort)
+    generatePaginationButtons(page, totalPages, prefix, sort),
+    reply
   );
 };
 
