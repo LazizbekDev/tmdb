@@ -29,6 +29,14 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: uzun nomli "Send Request"
+
+- **Qilindi:** inline qidiruvda topilmagan nom uzun bo'lsa ham "Send Request" chiqadi. Avval tugma ma'lumoti va natija `id` si 64 baytdan oshib, Telegram butun javobni rad etardi.
+- **Qarorlar:** uzun nom tugmada 56 baytgacha (taxminan 56 lotin yoki 28 kirill harfi), butun so'zda qisqaradi va adminga shunday boradi. To'liq nomni bazada saqlash qo'shilmadi: har bir terilgan harfda yozuv paydo bo'lardi.
+- **Tekshirildi:** `npm test` (`test/search.test.js`), Telegram chegaralarini tekshiradigan soxta API bilan eski va yangi kod: qidiruvdan so'rov adminga yetguncha.
+- **Tekshirilmadi:** haqiqiy bot.
+- **Qoldi:** deploy.
+
 ### 2026-12-25: tozalash
 
 - **Qilindi:** ulanmagan eski fayllar (`add_new/info.js`, `add_new/teaser.js`, `series/title.js`, `series/teaser.js`) va faqat ular yoqadigan `awaitingSeriesFiles` qadami o'chirildi. `.DS_Store` va `.idea` repodan chiqarilib, `.gitignore` ga yozildi. `LIMIT` `example.env` ga qo'shildi.
@@ -57,12 +65,4 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Qarorlar:** epizodlar mavjud "Add a new episode" qadami orqali darhol bazaga yoziladi. Ulanmagan `controllers/series/seasons/` o'chirildi: u epizodlarni faqat session'da saqlardi va birinchi topilgan serialni so'ramay tanlardi. Oxirgi fasl bo'sh bo'lsa, yangisi ochilmaydi, o'sha to'ldiriladi.
 - **Tekshirildi:** soxta Telegram va lokal MongoDB: 5 ta video birdaniga, 10+ fasl, fasli yo'q va oxirgi fasli bo'sh serial, topilmagan nom, bekor qilish, o'chirilgan serial, oddiy user, eski "Add a new episode".
 - **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** deploy.
-
-### 2026-12-25: admin API'da saqlash
-
-- **Qilindi:** `POST /api/movies` ishlaydi (avval har doim 500 berardi). `PUT` da `cleanedName` va `cleanedKeywords` yangilanadi, yuborilmagan ixtiyoriy maydonlar (`views`, `accessedBy`, `keywords`, `teaser` va h.k.) o'zgarmaydi.
-- **Qarorlar:** maydonni tozalash uchun bo'sh qiymat ochiq yuboriladi. Lotin harfi ham, raqami ham yo'q nom 400 qaytaradi: qidiruv nomi bo'sh qolib, kino keyin saqlanmay qolardi.
-- **Tekshirildi:** eski va yangi kod lokal MongoDB'da HTTP orqali: yaratish, qisman yangilash, tozalash, bog'lash, eski hujjat, noto'g'ri nom va ruxsatsiz so'rov.
-- **Tekshirilmadi:** haqiqiy sayt panelidan saqlash (kodi bu repoda yo'q).
 - **Qoldi:** deploy.

@@ -10,11 +10,13 @@ import {
   formatUserCard,
   userActionKeyboard,
 } from "#utilities/adminUserSearch.js";
-import { escapeHtml } from "#utilities/text.js";
+import { escapeHtml, truncateBytes } from "#utilities/text.js";
 
 // Telegram inline javobida 50 tadan ortiq natija qabul qilmaydi
 const MAX_RESULTS = 50;
 const GENRE_RESULTS = 10;
+const REQUEST_PREFIX = "request_";
+const MAX_CALLBACK_BYTES = 64;
 const FIELDS = "name caption teaser";
 
 async function answerAdminUserSearch(ctx, term) {
@@ -113,9 +115,13 @@ function toVideoResult(item, type, label) {
   };
 }
 
+// Tugmaga sig'magan nom qisqaradi: adminga kinoni tanish uchun boshi yetarli
+const requestCallback = (query) =>
+  REQUEST_PREFIX + truncateBytes(query, MAX_CALLBACK_BYTES - Buffer.byteLength(REQUEST_PREFIX));
+
 const toRequestResult = (query) => ({
   type: "article",
-  id: `request_${query}`,
+  id: "request", // bunday natija doim bitta, id ham 64 baytdan oshmasligi kerak
   title: `Request: ${query}`,
   input_message_content: {
     message_text: `🎥 <b>${escapeHtml(query)}</b> not found.\nYou can request this movie or series!`,
@@ -123,7 +129,7 @@ const toRequestResult = (query) => ({
   },
   description: `Click to request: ${query}`,
   reply_markup: {
-    inline_keyboard: [[{ text: "Send Request", callback_data: `request_${query}` }]],
+    inline_keyboard: [[{ text: "Send Request", callback_data: requestCallback(query) }]],
   },
 });
 
