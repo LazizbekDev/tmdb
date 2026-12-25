@@ -28,6 +28,16 @@ export function makeTashkentDate(year, month, day, hour, minute) {
   return new Date(`${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:00${TZ_OFFSET}`);
 }
 
+// Mavjud bo'lmagan sana uchun null: JS 31.02 ni xatosiz 3-martga o'tkazib yuboradi
+function existingTashkentDate(year, month, day, hour, minute) {
+  const date = makeTashkentDate(year, month, day, hour, minute);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  const parts = tashkentParts(date);
+  return parts.month === month && parts.day === day ? date : null;
+}
+
 export function addTashkentDays(parts, days) {
   const utc = Date.UTC(parts.year, parts.month - 1, parts.day + days);
   const shifted = new Date(utc);
@@ -88,7 +98,7 @@ export function parseScheduleInput(raw, now = new Date()) {
     if (hour > 23 || minute > 59) {
       return null;
     }
-    return makeTashkentDate(parseInt(iso[1], 10), parseInt(iso[2], 10), parseInt(iso[3], 10), hour, minute);
+    return existingTashkentDate(parseInt(iso[1], 10), parseInt(iso[2], 10), parseInt(iso[3], 10), hour, minute);
   }
 
   const dotted = rest.match(/^(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?(?:[ t](\d{1,2}):(\d{2}))?$/);
@@ -98,12 +108,13 @@ export function parseScheduleInput(raw, now = new Date()) {
     const year = dotted[3] ? parseInt(dotted[3], 10) : current.year;
     const hour = dotted[4] !== undefined ? parseInt(dotted[4], 10) : 18;
     const minute = dotted[5] !== undefined ? parseInt(dotted[5], 10) : 0;
-    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) {
+    if (hour > 23 || minute > 59) {
       return null;
     }
-    let candidate = makeTashkentDate(year, month, day, hour, minute);
-    if (!dotted[3] && candidate.getTime() <= now.getTime()) {
-      candidate = makeTashkentDate(year + 1, month, day, hour, minute);
+    const candidate = existingTashkentDate(year, month, day, hour, minute);
+    // Yil yozilmagan: bu yil o'tib ketgan yoki yo'q sana (29.02) keyingi yildan olinadi
+    if (!dotted[3] && !(candidate?.getTime() > now.getTime())) {
+      return existingTashkentDate(year + 1, month, day, hour, minute);
     }
     return candidate;
   }

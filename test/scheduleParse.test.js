@@ -75,11 +75,20 @@ describe("parseScheduleInput", () => {
     }
   });
 
-  // Ma'lum xato (NEXT_STEPS.md): tuzatilganda todo olib tashlanadi
-  it("mavjud bo'lmagan sana null qaytaradi", { todo: "31.02 hozir 3-martga o'tib ketadi" }, () => {
-    for (const text of ["31.02.2027 18:00", "31.04.2027 18:00", "2027-02-29 18:00", "2027-13-45 18:00"]) {
+  it("mavjud bo'lmagan sana null qaytaradi", () => {
+    const wrong = ["31.02 18:00", "31.02.2027 18:00", "31.04.2027 18:00", "29.02.2027", "2027-02-29 18:00",
+      "2027-13-45 18:00", "2027-00-10", "2027-01-00"];
+    for (const text of wrong) {
       assert.equal(parseScheduleInput(text, NOW), null, `"${text}"`);
     }
+  });
+
+  it("29-fevral faqat kabisa yilida qabul qilinadi", () => {
+    assert.equal(parse("29.02.2028 18:00"), "2028-02-29T13:00:00.000Z");
+    assert.equal(parse("2028-02-29 00:30"), "2028-02-28T19:30:00.000Z");
+    // Yilsiz: bu yil yoki keyingi yil kabisa bo'lsagina
+    assert.equal(parse("29.02 18:00", new Date("2027-12-01T07:00:00Z")), "2028-02-29T13:00:00.000Z");
+    assert.equal(parse("29.02 18:00"), null);
   });
 });
 

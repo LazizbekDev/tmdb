@@ -29,12 +29,19 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: mavjud bo'lmagan sana
+
+- **Qilindi:** `parseScheduleInput` yo'q sanani (`31.02`, `2026-13-45`) rad etadi, admin "Vaqt formati noto'g'ri" javobini oladi. Avval `31.02` jimgina 3-martga rejalashtirilardi.
+- **Qarorlar:** yilsiz `29.02` bu yil yoki keyingi yil kabisa bo'lsa qabul qilinadi, aks holda yilni yozish kerak.
+- **Tekshirildi:** `npm test`; eski va yangi kod 2 yillik barcha sanalarda solishtirildi; qadam soxta ctx bilan.
+- **Tekshirilmadi:** haqiqiy bot.
+- **Qoldi:** deploy.
+
 ### 2026-12-25: avtomatik testlar
 
 - **Qilindi:** `npm test` (`node:test`): `scheduleParse`, `dailyLimit`, `referral`, `captcha` uchun 43 ta test. Bot kodi o'zgarmadi.
 - **Qarorlar:** yangi paket qo'shilmadi. Bazali testlar kompyuterdagi `mongod` ni vaqtinchalik papkada ochadi, chunki limit va taklif atomar so'rovlarga tayanadi. Testda Telegram javobi soxta, boshqa https so'rov xato beradi.
 - **Tekshirildi:** kod nusxasiga 21 ta xato ataylab kiritildi, hammasini testlar ushladi. 10 marta ketma-ket va `mongod` siz ham ishga tushirildi.
-- **Topildi:** mavjud bo'lmagan sana (`31.02`) qabul qilinadi. Testda `todo`, tuzatish NEXT_STEPS navbatida.
 - **Qoldi:** yo'q.
 
 ### 2026-12-25: "New season" oqimi
@@ -58,12 +65,4 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Qilindi:** `utilities/text.js` ga `escapeRegex` qo'shildi. Kino va serial ochish, tavsiya, `/api/recommendations`, "Link sequel" va admin user qidiruvi shundan foydalanadi. Avval `#Sci-Fi(` kabi kalit so'z xato berardi, `#A|B` kabisi esa noto'g'ri kinolarni topardi.
 - **Tekshirildi:** 9 xil belgi 5 ta joyda, eski va yangi kod lokal MongoDB'da; oldingi 1131 ta holat.
 - **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** deploy.
-
-### 2026-12-25: kirillcha qidiruv
-
-- **Qilindi:** kirillcha so'rov to'g'ridan-to'g'ri AI'ga boradi, u inglizcha nomni qaytaradi. Tozalangandan keyin bo'sh qoladigan so'rov (masalan emoji) endi butun katalogni chiqarmaydi. Chatda ham, inline'da ham.
-- **Qarorlar:** transliteratsiya qo'shilmadi: katalog faqat inglizcha, kirillcha qidiruv kam. Groq ishlamasa kirillcha so'rov "topilmadi" beradi.
-- **Tekshirildi:** soxta Telegram/Groq bilan 6 xil so'rov chat va inline'da, eski va yangi kod; oldingi 1131 ta holat.
-- **Tekshirilmadi:** haqiqiy Groq inglizcha nom qaytarishi.
 - **Qoldi:** deploy.
