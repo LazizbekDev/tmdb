@@ -1,4 +1,5 @@
 import Feedback from "#model/Feedback.js";
+import { escapeHtml } from "#utilities/text.js";
 
 export default async function toAdmin(ctx) {
     const userId = ctx.from.id;
@@ -20,7 +21,7 @@ export default async function toAdmin(ctx) {
             ctx.from.username
                 ? "@" + ctx.from.username
                 : "User ID: " + `<code>${ctx.from.id}</code>`
-        }\n\n📝<i>${message}</i>\n\nℹ️ to reply: <code>/reply ${
+        }\n\n📝<i>${escapeHtml(message)}</i>\n\nℹ️ to reply: <code>/reply ${
             ctx.from.id
         } Thanks for your feedback ☺️</code>`,
         {

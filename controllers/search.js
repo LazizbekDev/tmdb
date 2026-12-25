@@ -11,6 +11,7 @@ import {
   formatUserCard,
   userActionKeyboard,
 } from "#utilities/adminUserSearch.js";
+import { escapeHtml } from "#utilities/text.js";
 
 // Telegram inline javobida 50 tadan ortiq natija qabul qilmaydi
 const MAX_RESULTS = 50;
@@ -30,7 +31,7 @@ async function answerAdminUserSearch(ctx, term) {
           description: term ? `Nothing for “${term}”` : "No users in database",
           input_message_content: {
             message_text: term
-              ? `No users matching <b>${term}</b>.`
+              ? `No users matching <b>${escapeHtml(term)}</b>.`
               : "No users found.",
             parse_mode: "HTML",
           },
@@ -102,7 +103,7 @@ function toVideoResult(item, type, label) {
     description: item.caption,
     video_file_id: item.teaser,
     mime_type: "video/mp4",
-    caption: `\n<b>${item.name}</b>\n\n<i>${item.caption}</i>\n`,
+    caption: `\n<b>${escapeHtml(item.name)}</b>\n\n<i>${escapeHtml(item.caption)}</i>\n`,
     parse_mode: "HTML",
     reply_markup: {
       inline_keyboard: [
@@ -118,7 +119,7 @@ const toRequestResult = (query) => ({
   id: `request_${query}`,
   title: `Request: ${query}`,
   input_message_content: {
-    message_text: `🎥 <b>${query}</b> not found.\nYou can request this movie or series!`,
+    message_text: `🎥 <b>${escapeHtml(query)}</b> not found.\nYou can request this movie or series!`,
     parse_mode: "HTML",
   },
   description: `Click to request: ${query}`,

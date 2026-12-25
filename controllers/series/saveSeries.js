@@ -1,6 +1,7 @@
 import Series from "#model/SeriesModel.js";
 import { cleanText } from "#utilities/utilities.js";
 import { postIfDue, postSeriesToChannel } from "#utilities/channelPost.js";
+import { escapeHtml } from "#utilities/text.js";
 
 export default async function saveSeries(ctx) {
   const seriesData = ctx.session.seriesData || ctx.session;
@@ -32,7 +33,7 @@ export default async function saveSeries(ctx) {
 
   const channelLine = await postIfDue(publishAt, () => postSeriesToChannel(ctx.telegram, newSeries));
   const watchLink = `https://t.me/${process.env.BOT_USERNAME}?start=${newSeries._id}`;
-  const replyMessage = `<b>${newSeries.name.toUpperCase()}</b> saved successfully!\n${channelLine}\n🔗 <a href='${watchLink}'>Click to watch</a>`;
+  const replyMessage = `<b>${escapeHtml(newSeries.name.toUpperCase())}</b> saved successfully!\n${channelLine}\n🔗 <a href='${watchLink}'>Click to watch</a>`;
 
   if (newSeries.teaser) {
     await ctx.replyWithVideo(newSeries.teaser, {

@@ -2,6 +2,7 @@ import Feedback from "#model/Feedback.js";
 import User from "#model/User.js";
 import { isAdminFrom } from "#utilities/adminUserSearch.js";
 import { isGoneError } from "#utilities/blockedUsers.js";
+import { escapeHtml } from "#utilities/text.js";
 
 const ADMIN_ONLY = "Sorry, this feature only for admin";
 const USER_GONE = "Sorry, this user blocked the bot!";
@@ -47,7 +48,7 @@ async function listUnanswered(ctx) {
   for (const { userId, username, message } of messages) {
     const sender = username ? `@${username}` : `User ID: <code>${userId}</code>`;
     await ctx.reply(
-      `👤from ${sender}\n\n📝<i>${message}</i>\n\nℹ️ to reply: <code>/reply ${userId} Thanks for your feedback ☺️</code>`,
+      `👤from ${sender}\n\n📝<i>${escapeHtml(message)}</i>\n\nℹ️ to reply: <code>/reply ${userId} Thanks for your feedback ☺️</code>`,
       { parse_mode: "HTML" }
     );
   }

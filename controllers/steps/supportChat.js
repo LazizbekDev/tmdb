@@ -2,6 +2,7 @@ import Feedback from "#model/Feedback.js";
 import UserSubmission from "#model/FilmRequest.js";
 import toAdmin from "#controllers/feedback/toAdmin.js";
 import { replyKeyboard, senderLabel } from "#utilities/messages/adminMessage.js";
+import { escapeHtml } from "#utilities/text.js";
 
 const ADMIN = "admin";
 
@@ -20,13 +21,13 @@ async function textToAdmin(ctx, text) {
   await Feedback.create({ userId: ctx.from.id, username: ctx.from.username, message: text });
   await ctx.telegram.sendMessage(
     process.env.ADMIN_ID,
-    `💬 <b>Message from</b> ${senderLabel(ctx.from)}:\n\n${text}`,
+    `💬 <b>Message from</b> ${senderLabel(ctx.from)}:\n\n${escapeHtml(text)}`,
     { parse_mode: "HTML", reply_markup: replyKeyboard(ctx.from.id) }
   );
 }
 
 async function textToUser(ctx, text, userId) {
-  await ctx.telegram.sendMessage(userId, `💬 <b>Admin Message:</b>\n\n${text}`, { parse_mode: "HTML" });
+  await ctx.telegram.sendMessage(userId, `💬 <b>Admin Message:</b>\n\n${escapeHtml(text)}`, { parse_mode: "HTML" });
   await Feedback.updateMany({ userId: Number(userId), replied: false }, { $set: { replied: true } });
 }
 
@@ -62,7 +63,7 @@ async function submitRequest(ctx, text) {
   await UserSubmission.create({ userId: id, name, request: text, timestamp: new Date() });
   await ctx.telegram.sendMessage(
     process.env.ADMIN_ID,
-    `👤 <b>Feedback from:</b> ${senderLabel(ctx.from)}\n\n📝 <i>${text}</i>\n\nℹ️ to reply: <code>/reply ${id} Thanks for your feedback ☺️</code>`,
+    `👤 <b>Feedback from:</b> ${senderLabel(ctx.from)}\n\n📝 <i>${escapeHtml(text)}</i>\n\nℹ️ to reply: <code>/reply ${id} Thanks for your feedback ☺️</code>`,
     { parse_mode: "HTML" }
   );
   delete ctx.session.step;

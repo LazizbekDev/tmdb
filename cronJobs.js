@@ -6,6 +6,7 @@ import Series from "#model/SeriesModel.js";
 import { suggestMovie } from "#controllers/suggestion.js";
 import { isGoneError, removeBlockedUser } from "#utilities/blockedUsers.js";
 import { dueChannelPostQuery, postMovieToChannel, postSeriesToChannel } from "#utilities/channelPost.js";
+import { escapeHtml } from "#utilities/text.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 const SUGGESTION_INTERVAL_MS = 7 * 24 * HOUR_MS;
@@ -48,7 +49,7 @@ async function publishDuePosts(telegram) {
 
   const publishWith = (post) => async (content) => {
     await post(telegram, content);
-    await telegram.sendMessage(process.env.ADMIN_ID, `📢 Kanalga post qilindi: <b>${content.name}</b>`, {
+    await telegram.sendMessage(process.env.ADMIN_ID, `📢 Kanalga post qilindi: <b>${escapeHtml(content.name)}</b>`, {
       parse_mode: "HTML",
     });
   };
@@ -91,7 +92,7 @@ async function sendWatchlistReminder(telegram, { telegramId, savedMovies }) {
     return;
   }
 
-  const text = `🍿 <b>Don't forget your watchlist!</b>\n\nYou saved <b>${content.name}</b> a while ago. Want to watch it now?\n\n🎬 <i>Tap the button below to start!</i>`;
+  const text = `🍿 <b>Don't forget your watchlist!</b>\n\nYou saved <b>${escapeHtml(content.name)}</b> a while ago. Want to watch it now?\n\n🎬 <i>Tap the button below to start!</i>`;
   try {
     await telegram.sendMessage(telegramId, text, {
       parse_mode: "HTML",

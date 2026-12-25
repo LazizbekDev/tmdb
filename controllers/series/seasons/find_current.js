@@ -1,4 +1,5 @@
 import Series from "#model/SeriesModel.js";
+import { escapeHtml } from "#utilities/text.js";
 
 export default async function findCurrentSeason(ctx) {
     const series = await Series.find({
@@ -18,7 +19,7 @@ export default async function findCurrentSeason(ctx) {
     ctx.session.seriesId = series[0]._id;
 
     await ctx.reply(
-        `Please provide the season number for <i>${series[0].name}</i>\nfollowed by the episodes (send one by one). Press 'Done' when finished.`,
+        `Please provide the season number for <i>${escapeHtml(series[0].name)}</i>\nfollowed by the episodes (send one by one). Press 'Done' when finished.`,
         {
             reply_markup: {
                 keyboard: [[{ text: "Done" }]],

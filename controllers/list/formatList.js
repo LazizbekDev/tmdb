@@ -1,3 +1,5 @@
+import { escapeHtml } from "#utilities/text.js";
+
 export default function formatList(movies, series, page, limit) {
   let movieList = "<b>Movies:</b>\n";
   let seriesList = "<b>Series:</b>\n";
@@ -9,7 +11,7 @@ export default function formatList(movies, series, page, limit) {
         (movie, index) =>
           `${(page - 1) * limit + index + 1}. <a href="https://t.me/${process.env.BOT_USERNAME}?start=${encodeURIComponent(
             movie._id
-          )}">${movie.name}</a>`
+          )}">${escapeHtml(movie.name)}</a>`
       )
       .join("\n");
   } else {
@@ -23,7 +25,7 @@ export default function formatList(movies, series, page, limit) {
         (seriesItem, index) =>
           `${(page - 1) * limit + index + 1}. <a href="https://t.me/${process.env.BOT_USERNAME}?start=${encodeURIComponent(
             seriesItem._id
-          )}">${seriesItem.name}</a>`
+          )}">${escapeHtml(seriesItem.name)}</a>`
       )
       .join("\n");
   } else {

@@ -1,5 +1,6 @@
 import caption from "#utilities/caption.js";
 import { formatPublishAt } from "#utilities/scheduleParse.js";
+import { escapeHtml } from "#utilities/text.js";
 
 function seriesChannelCaption(series) {
   const firstSeason = series.series?.[0];
@@ -8,14 +9,14 @@ function seriesChannelCaption(series) {
   const keywords = Array.isArray(series.keywords) ? series.keywords.join(", ") : (series.keywords || "");
 
   return `
-🎞️ <b><a href="https://t.me/${process.env.BOT_USERNAME}?start=${series._id}">${series.name}</a></b>
+🎞️ <b><a href="https://t.me/${process.env.BOT_USERNAME}?start=${series._id}">${escapeHtml(series.name)}</a></b>
 
 📀 <b>Season ${seasonNumber}</b>
 🎬 <b>Total Episodes:</b> ${episodeCount}
 
-<i>${series.caption || ""}</i>
+<i>${escapeHtml(series.caption || "")}</i>
 
-<blockquote>${keywords}</blockquote>
+<blockquote>${escapeHtml(keywords)}</blockquote>
 `;
 }
 

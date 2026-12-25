@@ -14,14 +14,15 @@ import { parseReferrer, confirmReferral } from "#utilities/referral.js";
 import { sendUnlockReaction } from "#utilities/aiReaction.js";
 import { isAdminFrom } from "#utilities/adminUserSearch.js";
 import { isUnverified, rememberStartPayload, sendCaptcha } from "#utilities/captcha.js";
+import { escapeHtml } from "#utilities/text.js";
 
 function buildCaption(name, baseCaption, botUsername, similarItems, trendingItems) {
-  let newCaption = `🎬 <b>${name.toUpperCase()}</b>\n\n`;
+  let newCaption = `🎬 <b>${escapeHtml(name.toUpperCase())}</b>\n\n`;
 
   if (similarItems.length > 0) {
     newCaption += `<b>🔗 Similar Picks:</b>\n`;
     similarItems.forEach((item, idx) => {
-      newCaption += `${idx + 1}. <a href="https://t.me/${botUsername}?start=${item._id}">${item.name}</a>\n`;
+      newCaption += `${idx + 1}. <a href="https://t.me/${botUsername}?start=${item._id}">${escapeHtml(item.name)}</a>\n`;
     });
     newCaption += `\n`;
   }
@@ -29,12 +30,12 @@ function buildCaption(name, baseCaption, botUsername, similarItems, trendingItem
   if (trendingItems.length > 0) {
     newCaption += `<b>🔥 This Week's Picks:</b>\n`;
     trendingItems.forEach((item, idx) => {
-      newCaption += `${idx + 1}. <a href="https://t.me/${botUsername}?start=${item.data._id}">${item.data.name}</a>\n`;
+      newCaption += `${idx + 1}. <a href="https://t.me/${botUsername}?start=${item.data._id}">${escapeHtml(item.data.name)}</a>\n`;
     });
     newCaption += `\n`;
   }
 
-  newCaption += `<i>${baseCaption || ""}</i>`;
+  newCaption += `<i>${escapeHtml(baseCaption || "")}</i>`;
   return newCaption;
 }
 

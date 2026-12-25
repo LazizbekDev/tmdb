@@ -1,6 +1,5 @@
 import { adminNotifier } from "#utilities/admin_notifier.js";
 import { isAdminFrom } from "#utilities/adminUserSearch.js";
-import { escapeHtml } from "#utilities/text.js";
 
 const errorText = (from) =>
   isAdminFrom(from)
@@ -50,6 +49,6 @@ export async function errorBoundary(ctx, next) {
     const location = describeUpdate(ctx);
     console.error(`❌ Handler error (${location}):`, error);
     // Telegram ishlamayotgan bo'lsa javob ham ketmaydi, bu asl xatoni yashirmasin
-    await Promise.allSettled([replyWithError(ctx), adminNotifier(ctx, error, ctx, escapeHtml(location))]);
+    await Promise.allSettled([replyWithError(ctx), adminNotifier(ctx, error, ctx, location)]);
   }
 }

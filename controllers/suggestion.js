@@ -4,6 +4,7 @@ import User from "#model/User.js";
 import { adminNotifier } from "#utilities/admin_notifier.js";
 import { extractGenres } from "#utilities/utilities.js";
 import { isGoneError, removeBlockedUser } from "#utilities/blockedUsers.js";
+import { escapeHtml } from "#utilities/text.js";
 
 const shorten = (text = "", max = 700) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
@@ -112,12 +113,12 @@ export const suggestMovie = async (bot, userId, isRetry = false) => {
 
     const caption = `
 ${label}
-🎬 <b>${item.name}${extraInfo}</b>
+🎬 <b>${escapeHtml(item.name)}${extraInfo}</b>
 ${ratingInfo}
 
-${shorten(item.caption)}
+${escapeHtml(shorten(item.caption))}
 
-🎭 <b>Genres:</b> ${genres}
+🎭 <b>Genres:</b> ${escapeHtml(genres)}
 
 ──────────────────
 🍿 <i>Tap the button below to watch the full movie/series instantly!</i>`;

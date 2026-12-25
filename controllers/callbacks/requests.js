@@ -1,5 +1,6 @@
 import UserSubmission from "#model/FilmRequest.js";
 import { senderLabel } from "#utilities/messages/adminMessage.js";
+import { escapeHtml } from "#utilities/text.js";
 
 async function askRequestName(ctx) {
   await ctx.answerCbQuery("We will post it to channel");
@@ -21,7 +22,7 @@ async function submitRequest(ctx) {
     process.env.ADMIN_ID,
     `
 🎥 <b>New Movie/Series Request</b>
-▪️ <b>Requested Item:</b> ${title}
+▪️ <b>Requested Item:</b> ${escapeHtml(title)}
 ▪️ <b>From User:</b> ${senderLabel(ctx.from)}
 ▪️ <b>User ID:</b> <code>${ctx.from.id}</code>
         `,

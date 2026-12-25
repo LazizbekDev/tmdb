@@ -1,4 +1,5 @@
 import User from "#model/User.js";
+import { escapeHtml } from "#utilities/text.js";
 
 export function isAdminFrom(from) {
   if (!from) {
@@ -43,7 +44,7 @@ export function formatUserCard(user) {
 
   return `<b>User profile</b>
 
-👤 <a href="tg://user?id=${user.telegramId}">${name}</a>
+👤 <a href="tg://user?id=${user.telegramId}">${escapeHtml(name)}</a>
 🔗 Username: ${username}
 🆔 ID: <code>${user.telegramId}</code>
 📊 Accesses: ${user.accessCount || 0} · Saved: ${(user.savedMovies || []).length}

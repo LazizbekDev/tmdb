@@ -1,5 +1,6 @@
 import { joinKeyboard } from "#utilities/messages/membershipMessage.js";
 import { adminPanelRow } from "#utilities/publicUrl.js";
+import { escapeHtml } from "#utilities/text.js";
 
 const freeLimit = () => parseInt(process.env.LIMIT, 10) || 2;
 
@@ -35,7 +36,7 @@ Statistika, kino so'rovlari, kanal postlari va userlar panelda.
   }),
 
   subscribed: (firstName, botUsername) => ({
-    text: `<b>Welcome, ${firstName}</b>
+    text: `<b>Welcome, ${escapeHtml(firstName)}</b>
 
 <b>Premium Cinema Archive</b>
 Curated movies and series — delivered privately, without clutter.
@@ -54,7 +55,7 @@ Curated movies and series — delivered privately, without clutter.
   }),
 
   guest: (firstName, botUsername, channelUsername, limit = freeLimit()) => ({
-    text: `<b>Welcome, ${firstName}</b>
+    text: `<b>Welcome, ${escapeHtml(firstName)}</b>
 
 <b>Premium Cinema Archive</b>
 A private library of carefully selected movies and series — fast, focused, and built for real watching.

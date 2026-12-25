@@ -1,6 +1,7 @@
 import Movie from "#model/MovieModel.js";
 import { unlinkMovie } from "#utilities/movieLinks.js";
 import { findContentById } from "#utilities/utilities.js";
+import { escapeHtml } from "#utilities/text.js";
 
 const removeKeyboard = { reply_markup: { remove_keyboard: true } };
 
@@ -18,7 +19,7 @@ export async function confirmDeletion(ctx, text, contentId) {
 
   if (text !== `sudo delete ${content.name}`) {
     return ctx.reply(
-      `Incorrect confirmation text.\nPlease enter "<code>sudo delete ${content.name}</code>" to confirm or type <code>CANCEL</code> to abort.`,
+      `Incorrect confirmation text.\nPlease enter "<code>sudo delete ${escapeHtml(content.name)}</code>" to confirm or type <code>CANCEL</code> to abort.`,
       { parse_mode: "HTML" }
     );
   }
@@ -28,5 +29,5 @@ export async function confirmDeletion(ctx, text, contentId) {
   }
   await content.deleteOne();
   delete ctx.session.step;
-  await ctx.reply(`"<b>${content.name}</b>" has been successfully deleted.`, { parse_mode: "HTML", ...removeKeyboard });
+  await ctx.reply(`"<b>${escapeHtml(content.name)}</b>" has been successfully deleted.`, { parse_mode: "HTML", ...removeKeyboard });
 }

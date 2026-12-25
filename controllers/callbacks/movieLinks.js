@@ -1,4 +1,5 @@
 import { linkMovies, unlinkMovie } from "#utilities/movieLinks.js";
+import { escapeHtml } from "#utilities/text.js";
 
 async function skipLink(ctx) {
   delete ctx.session.step;
@@ -22,7 +23,7 @@ async function linkToPrevious(ctx) {
   delete ctx.session.linkMovieId;
   await ctx.answerCbQuery("Bog‘landi.");
   await ctx.editMessageText(
-    `🔗 <b>${prev.name}</b> → <b>${next.name}</b>\n\nUser keyingi/oldingi qismga o‘ta oladi.`,
+    `🔗 <b>${escapeHtml(prev.name)}</b> → <b>${escapeHtml(next.name)}</b>\n\nUser keyingi/oldingi qismga o‘ta oladi.`,
     { parse_mode: "HTML" }
   );
 }
@@ -30,7 +31,7 @@ async function linkToPrevious(ctx) {
 async function unlink(ctx) {
   const movie = await unlinkMovie(ctx.match[1]);
   await ctx.answerCbQuery("Bog‘lanish uzildi.");
-  await ctx.reply(movie ? `Unlinked: <b>${movie.name}</b>` : "Movie not found.", { parse_mode: "HTML" });
+  await ctx.reply(movie ? `Unlinked: <b>${escapeHtml(movie.name)}</b>` : "Movie not found.", { parse_mode: "HTML" });
 }
 
 export default function registerMovieLinks(bot) {

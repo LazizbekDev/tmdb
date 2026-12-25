@@ -1,5 +1,6 @@
 import Series from "#model/SeriesModel.js";
 import { nextEpisodeNumber, sortEpisodes, sortSeasons } from "#utilities/episodes.js";
+import { escapeHtml } from "#utilities/text.js";
 
 async function askEpisodeVideo(ctx) {
   const seriesId = ctx.match[1];
@@ -39,7 +40,7 @@ async function listEpisodes(ctx) {
   );
   rows.push([{ text: "↩️ Back", callback_data: `leave_film_${seriesId}` }]);
 
-  await ctx.reply(`Manage episodes for <b>${series.name}</b>:`, {
+  await ctx.reply(`Manage episodes for <b>${escapeHtml(series.name)}</b>:`, {
     parse_mode: "HTML",
     reply_markup: { inline_keyboard: rows },
   });

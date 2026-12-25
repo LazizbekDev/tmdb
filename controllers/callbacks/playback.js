@@ -8,6 +8,7 @@ import { freeLimit, sendHardGate } from "#utilities/messages/membershipMessage.j
 import { countGuestAccess, recordMovieAccess } from "#utilities/movieAccess.js";
 import { generateSeriesKeyboard } from "#utilities/seriesNav.js";
 import { checkIsAdmin, generateInteractiveKeyboard } from "#utilities/utilities.js";
+import { escapeHtml } from "#utilities/text.js";
 
 async function findOrCreateUser(from) {
   const user = await User.findOne({ telegramId: from.id });
@@ -47,7 +48,7 @@ async function openLinkedMovie(ctx) {
   await showVideo(
     ctx,
     movie.movieUrl,
-    `🎬 <b>${movie.name.toUpperCase()}</b>\n\n<i>${movie.caption || ""}</i>`,
+    `🎬 <b>${escapeHtml(movie.name.toUpperCase())}</b>\n\n<i>${escapeHtml(movie.caption || "")}</i>`,
     keyboard
   );
 
@@ -84,7 +85,7 @@ async function openEpisode(ctx) {
   await showVideo(
     ctx,
     episode.fileId,
-    `<b>${series.name.toUpperCase()}</b>\n\nSeason ${seasonNumber}, Episode ${episodeNumber}\n\n<i>${series.caption || ""}</i>`,
+    `<b>${escapeHtml(series.name.toUpperCase())}</b>\n\nSeason ${seasonNumber}, Episode ${episodeNumber}\n\n<i>${escapeHtml(series.caption || "")}</i>`,
     [...generateSeriesKeyboard(series, seasonNumber, episodeNumber), ...actions]
   );
 }

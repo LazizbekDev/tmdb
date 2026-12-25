@@ -2,17 +2,19 @@
 
 Joriy vazifa bitta bo'ladi. Tugagach o'chiriladi, natijasi HANDOFF.md ga yoziladi va navbatdagi birinchi ish joriy bo'ladi.
 
-## Joriy vazifa: epizodlar navbatini ishga tushirish
+## Joriy vazifa: epizodlar navbati va HTML escape'ni tekshirish
 
-Kod tayyor (`utilities/userQueue.js`). Egasi bajaradi:
+Epizodlar navbati push qilingan, HTML escape kodi tayyor. Egasi bajaradi:
 
-- [ ] Commit, push va deploy.
+- [ ] HTML escape'ni commit, push va deploy qilish.
 - [ ] Sinov serialiga 5-10 ta videoni birdaniga yuborib, hammasi tartib bilan qo'shilganini tekshirish.
+- [ ] Supportga `a < b & c` deb yozib, adminga yetib kelishini tekshirish.
+- [ ] Bir nechta eski kinoni ochib, tavsifda `<b>` yoki `&amp;` kabi belgilar ko'rinmasligini tekshirish.
 
 ## Navbat
 
-1. **HTML escape.** Ism, kino nomi va user xabaridagi `<`, `&` xabar yuborilishini buzadi. `utilities/text.js` dagi `escapeHtml` ni eski xabarlarda ham ishlatish kerak.
-2. **Kirillcha qidiruv.** `cleanText` kirill harflarini o'chiradi, bo'sh so'rov butun katalogga mos keladi.
+1. **Kirillcha qidiruv.** `cleanText` kirill harflarini o'chiradi, bo'sh so'rov butun katalogga mos keladi.
+2. **Kalit so'zdagi maxsus belgilar.** `suggestion.js` va `startHandler.js` janrlarni regex'ga escape'siz qo'shadi: `#C++` kabi kalit so'z tavsiya yoki kino ochishni xatoga uchratadi.
 3. **Admin API'da saqlash.** `POST /api/movies` `cleanedName` bermagani uchun validatsiyadan o'tmaydi. `PUT` esa `cleanedName` ni yangilamaydi, yuborilmagan `views` va `accessedBy` ni nolga tushiradi.
 4. **Yarim qolgan oqimlar.** "New season" matni feedback bo'lib ketadi (`find_current.js` ulanmagan).
 5. **Testlar.** `node:test` bilan `scheduleParse`, `dailyLimit`, `referral`, captcha.

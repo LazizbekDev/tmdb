@@ -1,5 +1,6 @@
 import User from "#model/User.js";
 import { formatUserCard, userActionKeyboard } from "#utilities/adminUserSearch.js";
+import { escapeHtml } from "#utilities/text.js";
 
 export async function handleUserList(ctx, bot, page = 0) {
   const limit = 10;
@@ -36,7 +37,7 @@ export async function handleUserList(ctx, bot, page = 0) {
 
     const usernameDisplay = username ? ` (@${username})` : "";
     const blockedTag = user.isBlocked ? " 🚫" : "";
-    message += `👤 <a href='tg://user?id=${user.telegramId}'>${name}</a>${usernameDisplay}${blockedTag}\n`;
+    message += `👤 <a href='tg://user?id=${user.telegramId}'>${escapeHtml(name)}</a>${usernameDisplay}${blockedTag}\n`;
     keyboard.push([
       { text: `Chat ${name}`, callback_data: `chat_with_${user.telegramId}` },
       {

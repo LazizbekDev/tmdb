@@ -28,13 +28,21 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: HTML escape
+
+- **Qilindi:** HTML xabarlardagi ism, kino nomi, tavsif, kalit so'z, qidiruv va user matni `escapeHtml` dan o'tadi. Avval `<` bo'lsa Telegram xabarni rad etardi.
+- **Qarorlar:** escape xabar yig'iladigan joyda qilinadi, bazaga asl matn yoziladi. Shuning uchun tavsifga qo'lda yozilgan HTML teglar endi oddiy matn bo'lib ko'rinadi. Matn avval qisqartiriladi, keyin escape qilinadi.
+- **Tekshirildi:** nom, ism va matnlarga `<`, `&` qo'shilgan 1150 ta holat, Telegram'dek qat'iy HTML tekshiruvchi bilan: buzilgan xabar 427 tadan 0 ga tushdi. Oddiy matnli 1131 ta holat o'zgarmadi.
+- **Tekshirilmadi:** haqiqiy bot. Bazadagi eski tavsiflarda HTML teg bor-yo'qligi.
+- **Qoldi:** commit, deploy.
+
 ### 2026-12-25: birdaniga yuborilgan epizodlar
 
 - **Qilindi:** `utilities/userQueue.js`: bitta userning yangilanishlari kelgan tartibida, bittalab ishlanadi. Boshqa userlar kutmaydi.
 - **Qarorlar:** oldingi ish osilib qolsa, navbat 60 soniyadan keyin davom etadi. Navbat xotirada, bot bitta nusxada ishlashiga tayanadi.
 - **Tekshirildi:** soxta Telegram va lokal MongoDB: 10 ta video birdaniga (eski kodda 2 tasi, yangisida 10 tasi tartib bilan saqlandi), mavjud serialga qo'shish, Telegram 429 xatosi, osilgan ish; oldingi 1131 ta holat qayta.
 - **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** commit, deploy.
+- **Qoldi:** deploy va haqiqiy botda sinash.
 
 ### 2026-12-25: kod sifati (refaktor)
 
@@ -61,12 +69,4 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Qarorlar:** `/api/movies*` yopilmadi, chunki ochiq sayt ham undan foydalanadi. `movieUrl` ochiq javobda boolean: sayt faqat bor-yo'qligini tekshiradi.
 - **Tekshirildi:** lint; soxta Telegram va baza bilan 32 ta tekshiruv (API, teaser va Range, tugmalar), oldingi oqimlar qayta.
 - **Tekshirilmadi:** haqiqiy bot, sayt, iOS'da teaser va Story'ga ulashish.
-- **Qoldi:** yo'q, deploy qilingan.
-
-### 2026-12-25: AI orqali kino qo'shish tuzatildi
-
-- **Qilindi:** `actions.js` da matn va media handler'lari `return` qilinadi, session endi to'liq saqlanadi. Groq so'rovlariga 15 soniya timeout qo'yildi (`groqTimeout`).
-- **Qarorlar:** user qidiruvi (`searchAndReply`) ataylab kutilmaydi, sekin AI javobi boshqalarni to'xtatib turmasin. Admin AI bilan kontent qo'shayotganda bot eng ko'pi 15 soniya band bo'lishi mumkin.
-- **Tekshirildi:** lint; soxta Telegram, baza va Groq bilan AI/qo'lda kino va serial qo'shish, Groq javob bermagan holat.
-- **Tekshirilmadi:** haqiqiy bot va Groq.
 - **Qoldi:** yo'q, deploy qilingan.

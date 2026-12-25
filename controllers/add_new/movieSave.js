@@ -2,6 +2,7 @@ import Movie from "#model/MovieModel.js";
 import { cleanText } from "#utilities/utilities.js";
 import { postIfDue, postMovieToChannel } from "#utilities/channelPost.js";
 import { linkPromptKeyboard } from "#utilities/movieLinks.js";
+import { escapeHtml } from "#utilities/text.js";
 
 async function saveMovieFromSession(ctx, kind) {
   const data = ctx.session.movieData;
@@ -29,7 +30,7 @@ async function saveMovieFromSession(ctx, kind) {
 
   const watchLink = `https://t.me/${process.env.BOT_USERNAME}?start=${movie._id}`;
   await ctx.reply(
-    `✅ ${kind} movie <b>"${movie.name}"</b> botga qo‘shildi.\n${channelLine}\n\n👉 <a href="${watchLink}">Check out</a>`,
+    `✅ ${kind} movie <b>"${escapeHtml(movie.name)}"</b> botga qo‘shildi.\n${channelLine}\n\n👉 <a href="${watchLink}">Check out</a>`,
     { parse_mode: "HTML", reply_markup: linkPromptKeyboard(movie._id) }
   );
 }

@@ -1,6 +1,7 @@
 import Series from "#model/SeriesModel.js";
 import { getContentById, sendUpdateMessage } from "#utilities/updateFilm.js";
 import { findContentById } from "#utilities/utilities.js";
+import { escapeHtml } from "#utilities/text.js";
 
 const ASK_KEYWORDS = {
   step: "keywords_input",
@@ -31,7 +32,7 @@ async function askDeleteConfirmation(ctx) {
   ctx.session.step = `awaitingDelete_${contentId}`;
   await ctx.answerCbQuery(`You are about to delete: ${content.name}`);
   await ctx.reply(
-    `Please enter "<code>sudo delete ${content.name}</code>" to confirm deletion.\nTo cancel the process, type <code>CANCEL</code>`,
+    `Please enter "<code>sudo delete ${escapeHtml(content.name)}</code>" to confirm deletion.\nTo cancel the process, type <code>CANCEL</code>`,
     { parse_mode: "HTML" }
   );
 }
@@ -86,7 +87,7 @@ async function saveUpdate(ctx) {
   }
   await content.save();
 
-  await ctx.reply(`${isSeries ? "Series" : "Movie"} "${content.name}" updated successfully!`, {
+  await ctx.reply(`${isSeries ? "Series" : "Movie"} "${escapeHtml(content.name)}" updated successfully!`, {
     parse_mode: "HTML",
     reply_markup: { remove_keyboard: true },
   });
