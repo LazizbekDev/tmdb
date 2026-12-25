@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import User from "#model/User.js";
 import { linkMovies, unlinkMovie } from "#utilities/movieLinks.js";
 import { escapeRegex } from "#utilities/text.js";
+import { cleanText } from "#utilities/utilities.js";
 import { formatCpuUsage, formatMemoryUsage, formatUptime, getSystemLoad } from "#utilities/vote.js";
 import { pipeline } from "node:stream/promises";
 
@@ -90,10 +91,21 @@ async function linkNeighbor(movie, { prevMovie, nextMovie }) {
   }
 }
 
+const NAME_ERROR = "Nomda kamida bitta lotin harfi yoki raqam bo‘lishi kerak";
+
+// Qidiruv shu qiymat bo'yicha ishlaydi. Nom yaroqsiz bo'lsa bo'sh satr qaytadi.
+const toCleanedName = (name) => (typeof name === "string" ? cleanText(name) : "");
+
 async function createMovie(req, res) {
   const { body } = req;
+  const cleanedName = toCleanedName(body.name);
+  if (!cleanedName) {
+    return res.status(400).json({ error: NAME_ERROR });
+  }
+
   const movie = new Movie({
     name: body.name,
+    cleanedName,
     caption: body.caption,
     movieUrl: body.movieUrl,
     keywords: body.keywords,
@@ -112,29 +124,51 @@ async function createMovie(req, res) {
   res.json(movie);
 }
 
+const toList = (value) => (Array.isArray(value) ? value : []);
+const toText = (value) => value || "";
+
+const OPTIONAL_FIELDS = {
+  keywords: toList,
+  teaser: toText,
+  size: toText,
+  duration: toText,
+  views: (value) => parseInt(value, 10) || 0,
+  accessedBy: toList,
+  channelPublishAt: (value) => value || null,
+};
+
+// Yuborilmagan maydon bazadagi holicha qoladi: aks holda ko'rishlar va kirish tarixi o'chib ketadi
+const pickOptionalFields = (body) =>
+  Object.fromEntries(
+    Object.entries(OPTIONAL_FIELDS)
+      .filter(([field]) => body[field] !== undefined)
+      .map(([field, normalize]) => [field, normalize(body[field])])
+  );
+
 async function updateMovie(req, res) {
   const { body } = req;
   if (!body.name || !body.caption || !body.movieUrl || !body.fileType) {
     return res.status(400).json({ error: "Name, caption, movieUrl, and fileType are required" });
   }
+  const cleanedName = toCleanedName(body.name);
+  if (!cleanedName) {
+    return res.status(400).json({ error: NAME_ERROR });
+  }
 
-  const changes = {
-    name: body.name,
-    caption: body.caption,
-    movieUrl: body.movieUrl,
-    keywords: Array.isArray(body.keywords) ? body.keywords : [],
-    fileType: body.fileType,
-    teaser: body.teaser || "",
-    size: body.size || "",
-    duration: body.duration || "",
-    views: parseInt(body.views) || 0,
-    accessedBy: Array.isArray(body.accessedBy) ? body.accessedBy : [],
-    ...(body.channelPublishAt !== undefined && { channelPublishAt: body.channelPublishAt || null }),
-  };
-  const movie = await Movie.findByIdAndUpdate(req.params.id, changes, { new: true });
+  const movie = await Movie.findById(req.params.id);
   if (!movie) {
     return res.status(404).json({ error: "Film topilmadi" });
   }
+  movie.set({
+    name: body.name,
+    cleanedName,
+    caption: body.caption,
+    movieUrl: body.movieUrl,
+    fileType: body.fileType,
+    ...pickOptionalFields(body),
+  });
+  // save() kerak: cleanedKeywords hook'da hisoblanadi
+  await movie.save();
   await linkNeighbor(movie, body);
   res.json(await Movie.findById(movie._id));
 }

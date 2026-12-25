@@ -28,12 +28,20 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
 
+### 2026-12-25: admin API'da saqlash
+
+- **Qilindi:** `POST /api/movies` ishlaydi (avval har doim 500 berardi). `PUT` da `cleanedName` va `cleanedKeywords` yangilanadi, yuborilmagan ixtiyoriy maydonlar (`views`, `accessedBy`, `keywords`, `teaser` va h.k.) o'zgarmaydi.
+- **Qarorlar:** maydonni tozalash uchun bo'sh qiymat ochiq yuboriladi. Lotin harfi ham, raqami ham yo'q nom 400 qaytaradi: qidiruv nomi bo'sh qolib, kino keyin saqlanmay qolardi.
+- **Tekshirildi:** eski va yangi kod lokal MongoDB'da HTTP orqali: yaratish, qisman yangilash, tozalash, bog'lash, eski hujjat, noto'g'ri nom va ruxsatsiz so'rov.
+- **Tekshirilmadi:** haqiqiy sayt panelidan saqlash (kodi bu repoda yo'q).
+- **Qoldi:** deploy.
+
 ### 2026-12-25: kalit so'zdagi maxsus belgilar
 
 - **Qilindi:** `utilities/text.js` ga `escapeRegex` qo'shildi. Kino va serial ochish, tavsiya, `/api/recommendations`, "Link sequel" va admin user qidiruvi shundan foydalanadi. Avval `#Sci-Fi(` kabi kalit so'z xato berardi, `#A|B` kabisi esa noto'g'ri kinolarni topardi.
 - **Tekshirildi:** 9 xil belgi 5 ta joyda, eski va yangi kod lokal MongoDB'da; oldingi 1131 ta holat.
 - **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** commit, deploy.
+- **Qoldi:** deploy.
 
 ### 2026-12-25: kirillcha qidiruv
 
@@ -58,12 +66,3 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Tekshirildi:** soxta Telegram va lokal MongoDB: 10 ta video birdaniga (eski kodda 2 tasi, yangisida 10 tasi tartib bilan saqlandi), mavjud serialga qo'shish, Telegram 429 xatosi, osilgan ish; oldingi 1131 ta holat qayta.
 - **Tekshirilmadi:** haqiqiy bot.
 - **Qoldi:** deploy va haqiqiy botda sinash.
-
-### 2026-12-25: kod sifati (refaktor)
-
-- **Qilindi:** 400+ qatorli handler'lar bo'lindi: `actionHandler.js` va `callbackQueryHandler.js` → `controllers/callbacks/`, `textHandler.js` va `mediaHandler.js` dagi `switch` → `controllers/steps/`. Panel JS'i modullarga ajratildi. Takroriy `try/catch` lar o'rniga `errorBoundary` va `route()`. Ikki marta ulangan handler'lar (`controllers/handler.js`) olib tashlandi.
-- **O'zgargan xatti-harakat:** xato matni hamma joyda bir xil (userga inglizcha, adminga o'zbekcha) va har bir xato adminga joyi bilan boradi. Noto'g'ri `/start` havolasi "topilmadi" javobini beradi. Eskirgan tugmaga ham javob beriladi. API 500 javobida `details` yo'q. Baza ulanmasa jarayon to'xtaydi. Kino saqlanmay qolsa, vaqtni qayta tanlash mumkin.
-- **Qarorlar:** kontent berish mantig'i va eski aralash matnlar o'zgarmadi. Teaser pleyeri bo'linmadi (NEXT_STEPS navbatida).
-- **Tekshirildi:** eski va yangi kod soxta Telegram/Groq va lokal MongoDB'da solishtirildi: 1131 ta bot va API holati, 11 ta cron holati, brauzerda panelning 23 holati. Farqlar yuqoridagilardan iborat.
-- **Tekshirilmadi:** haqiqiy bot, baza va Telegram ichidagi panel.
-- **Qoldi:** yo'q, deploy qilingan.
