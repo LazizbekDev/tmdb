@@ -18,6 +18,7 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 - **Tavsiyalar** har kuni 13:00 da tekshiriladi, 7 kunda bir yuboriladi. Watchlist eslatmasi `*/3` kunlarda 15:00 da. Cron'da timezone berilmagan, server vaqti ishlatiladi.
 - **Kanal posti** `channelPublishAt` bo'yicha har daqiqada tekshiriladi, yuborilgach `channelPostedAt` yoziladi.
 - **Ro'yxat keshi** 1 soat: yangi yoki o'chirilgan kontent ro'yxatda kech aks etadi.
+- **Userlar navbati** (`utilities/userQueue.js`) xotirada: bot bitta nusxada ishlashiga tayanadi. Oldingi ish osilib qolsa, navbat 60 soniyadan keyin davom etadi.
 - **Xatolar bitta joyda ushlanadi** (`utilities/errorBoundary.js`). `bot.catch` ga faqat undan tashqaridagi (session, baza) xatolar yetadi.
 - **Baza ulanmasa bot ishga tushmaydi:** jarayon xato bilan to'xtaydi. Avval session'siz ishlab ketar edi.
 - **Boshqaruv paneli** shu serverda, `/admin/` manzilida. Admin `/start`, `/stat`, `/admin` yoki menyu tugmasidan ochadi. Faqat `ADMIN_ID` kira oladi.
@@ -27,6 +28,14 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 ## Sessiyalar
 
 Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiriladi.
+
+### 2026-12-25: "New season" oqimi
+
+- **Qilindi:** admin serial nomini yozadi, ro'yxatdan tanlaydi (`new_season_<id>`) va epizodlarni yuboradi. Fasl raqami avtomatik. Avval nom feedback bo'lib ketardi.
+- **Qarorlar:** epizodlar mavjud "Add a new episode" qadami orqali darhol bazaga yoziladi. Ulanmagan `controllers/series/seasons/` o'chirildi: u epizodlarni faqat session'da saqlardi va birinchi topilgan serialni so'ramay tanlardi. Oxirgi fasl bo'sh bo'lsa, yangisi ochilmaydi, o'sha to'ldiriladi.
+- **Tekshirildi:** soxta Telegram va lokal MongoDB: 5 ta video birdaniga, 10+ fasl, fasli yo'q va oxirgi fasli bo'sh serial, topilmagan nom, bekor qilish, o'chirilgan serial, oddiy user, eski "Add a new episode".
+- **Tekshirilmadi:** haqiqiy bot.
+- **Qoldi:** deploy.
 
 ### 2026-12-25: admin API'da saqlash
 
@@ -58,11 +67,3 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Tekshirildi:** nom, ism va matnlarga `<`, `&` qo'shilgan 1150 ta holat, Telegram'dek qat'iy HTML tekshiruvchi bilan: buzilgan xabar 427 tadan 0 ga tushdi. Oddiy matnli 1131 ta holat o'zgarmadi.
 - **Tekshirilmadi:** haqiqiy bot. Bazadagi eski tavsiflarda HTML teg bor-yo'qligi.
 - **Qoldi:** deploy.
-
-### 2026-12-25: birdaniga yuborilgan epizodlar
-
-- **Qilindi:** `utilities/userQueue.js`: bitta userning yangilanishlari kelgan tartibida, bittalab ishlanadi. Boshqa userlar kutmaydi.
-- **Qarorlar:** oldingi ish osilib qolsa, navbat 60 soniyadan keyin davom etadi. Navbat xotirada, bot bitta nusxada ishlashiga tayanadi.
-- **Tekshirildi:** soxta Telegram va lokal MongoDB: 10 ta video birdaniga (eski kodda 2 tasi, yangisida 10 tasi tartib bilan saqlandi), mavjud serialga qo'shish, Telegram 429 xatosi, osilgan ish; oldingi 1131 ta holat qayta.
-- **Tekshirilmadi:** haqiqiy bot.
-- **Qoldi:** deploy va haqiqiy botda sinash.

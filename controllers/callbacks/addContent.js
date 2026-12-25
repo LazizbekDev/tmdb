@@ -76,7 +76,9 @@ async function startNextSeason(ctx) {
 
 async function askSeriesForNewSeason(ctx) {
   await ctx.answerCbQuery();
-  await ctx.reply("Please provide the series name for which you want to add a new season.");
+  await ctx.reply("Please provide the series name for which you want to add a new season.", {
+    reply_markup: cancelKeyboard,
+  });
   ctx.session.step = "awaitingSeriesForNewSeason";
 }
 

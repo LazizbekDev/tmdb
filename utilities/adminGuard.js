@@ -4,7 +4,7 @@ import { checkIsAdmin } from "#utilities/utilities.js";
 const ADMIN_CALLBACK = new RegExp(
   "^(" +
     [
-      "add$", "add_season$", "ai_add_", "manual_add_", "skip_teaser_", "done_series$", "next_season_add$",
+      "add$", "add_season$", "new_season_", "ai_add_", "manual_add_", "skip_teaser_", "done_series$", "next_season_add$",
       "schedule_", "link_", "unlink_movie_", "admin_", "chat_with_", "show_",
       "add_episode_", "manage_episodes_", "delete_", "update_", "leave_", "series_update_done$",
       "save_(?!later_)",

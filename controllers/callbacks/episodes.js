@@ -1,6 +1,14 @@
 import Series from "#model/SeriesModel.js";
-import { nextEpisodeNumber, sortEpisodes, sortSeasons } from "#utilities/episodes.js";
+import { nextEpisodeNumber, nextSeasonNumber, sortEpisodes, sortSeasons } from "#utilities/episodes.js";
 import { escapeHtml } from "#utilities/text.js";
+
+// Shundan keyin kelgan har bir video shu faslga epizod bo'lib yoziladi (steps/updateContent.js)
+function startAddingEpisodes(ctx, seriesId, seasonNumber) {
+  ctx.session.step = "series_update_add_episode";
+  ctx.session.targetContentId = seriesId;
+  ctx.session.isSeriesUpdate = true;
+  ctx.session.seriesUpdateSeason = seasonNumber;
+}
 
 async function askEpisodeVideo(ctx) {
   const seriesId = ctx.match[1];
@@ -13,13 +21,28 @@ async function askEpisodeVideo(ctx) {
   const seasonNumber = lastSeason?.seasonNumber || "1";
   const episodeNumber = nextEpisodeNumber(lastSeason);
 
-  ctx.session.step = "series_update_add_episode";
-  ctx.session.targetContentId = seriesId;
-  ctx.session.isSeriesUpdate = true;
-  ctx.session.seriesUpdateSeason = seasonNumber;
-
+  startAddingEpisodes(ctx, seriesId, seasonNumber);
   await ctx.answerCbQuery("Ready to add a new episode.");
   await ctx.reply(`📹 Send the video for Season ${seasonNumber}, Episode ${episodeNumber}.`);
+}
+
+async function askNewSeasonVideo(ctx) {
+  const seriesId = ctx.match[1];
+  const series = await Series.findById(seriesId).select("name series").lean();
+  if (!series) {
+    return ctx.answerCbQuery("Serial topilmadi.", { show_alert: true });
+  }
+
+  const seasonNumber = nextSeasonNumber(series.series);
+  startAddingEpisodes(ctx, seriesId, seasonNumber);
+  await ctx.answerCbQuery();
+  await ctx.reply(
+    `📹 <b>${escapeHtml(series.name)}</b>, ${seasonNumber}-fasl.\nEpizodlarni 1-qismdan boshlab tartib bilan yuboring. Har biri darhol saqlanadi.`,
+    {
+      parse_mode: "HTML",
+      reply_markup: { inline_keyboard: [[{ text: "✅ Done", callback_data: "series_update_done" }]] },
+    }
+  );
 }
 
 async function listEpisodes(ctx) {
@@ -91,6 +114,7 @@ async function finishSeriesUpdate(ctx) {
 
 export default function registerEpisodes(bot) {
   bot.action(/^add_episode_([a-f0-9]{24})$/, askEpisodeVideo);
+  bot.action(/^new_season_([a-f0-9]{24})$/, askNewSeasonVideo);
   bot.action(/^manage_episodes_([a-f0-9]{24})$/, listEpisodes);
   bot.action(/^delete_episode_([a-f0-9]{24})_([^_]+)_([^_]+)$/, deleteEpisode);
   bot.action("series_update_done", finishSeriesUpdate);
