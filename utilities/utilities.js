@@ -210,7 +210,7 @@ export const generateInteractiveKeyboard = async (ctx, item, isInWatchlist, isAd
   }
 
   if (videoUrl) {
-    const MINI_APP_URL = "https://sage-mandazi-baa4d5.netlify.app";
+    const MINI_APP_URL = "https://tmdb-miniapp.vercel.app";
     const encodedVideo = encodeURIComponent(videoUrl);
     const encodedName = encodeURIComponent(item.name || "Kino");
 

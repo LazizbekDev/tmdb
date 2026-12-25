@@ -23,7 +23,7 @@ Loyihaning joriy holati va sessiyalar jurnali. Keyingi ishlar: [NEXT_STEPS.md](N
 - **Baza ulanmasa bot ishga tushmaydi:** jarayon xato bilan to'xtaydi. Avval session'siz ishlab ketar edi.
 - **Boshqaruv paneli** shu serverda, `/admin/` manzilida. Admin `/start`, `/stat`, `/admin` yoki menyu tugmasidan ochadi. Faqat `ADMIN_ID` kira oladi.
 - **Tashqi qismlar:** sayt va admin panel `tmdbase.netlify.app` (kodi bu repoda yo'q, hamma so'rovga `telegram-init-data` qo'shadi), mini app `public/miniapp/`, server Render'da.
-- **Deploy:** `main` ga push qilinsa, Render serverni o'zi yangilaydi (2026-12-25 da tekshirilgan). Repoga Vercel ham ulangan, u 16-dekabrdan beri yiqiladi va botga aloqasi yo'q: bot polling va cron bilan ishlaydi, unga doimiy server kerak.
+- **Deploy:** `main` ga push qilinsa, ikkalasi o'zi yangilanadi: server Render'da, mini app (`public/miniapp/`) Vercel'da, `tmdb-miniapp.vercel.app` (2026-12-25 da tekshirilgan). Repoga ulangan eski Vercel loyihasi (`tmdb-vert`) 16-dekabrdan beri yiqiladi, u kerak emas: bot polling va cron bilan ishlaydi, unga doimiy server kerak.
 - **Teaser videolari** server orqali uzatiladi, shuning uchun Render trafigini sarflaydi. Serverda `URL` env to'g'ri bo'lishi shart.
 
 ## Sessiyalar
@@ -36,7 +36,7 @@ Yangisi tepaga yoziladi. Oxirgi 5 tasi qoladi, muhim kontekst yuqoriga ko'chiril
 - **Qarorlar:** `netlify.toml` o'chirildi: formati noto'g'ri edi va kuchga kirsa, CSS va JS ham `text/html` bo'lib ketardi. HTML turini Netlify o'zi to'g'ri beradi.
 - **Tekshirildi:** pleyer brauzerda eski nusxa bilan 5 holatda; serial 304 holatda (faqat epizodsiz seriallar o'zgardi); `npm test`; `jsconfig` VS Code va Cursor'dagi TypeScript bilan.
 - **Tekshirilmadi:** haqiqiy bot, Telegram ichidagi pleyer.
-- **Qoldi:** mini app hostingida uchala fayl birga chiqqanini tekshirish.
+- **Qoldi:** botdagi "Watch Teaser" manzili Netlify'dan Vercel'ga o'zgartirildi, Telegram ichida sinash kerak. Eski xabarlardagi tugmalar Netlify'ga olib boradi, u o'chirilmasin.
 
 ### 2026-12-25: `startHandler.js` bo'lindi
 

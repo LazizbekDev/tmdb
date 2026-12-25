@@ -6,8 +6,7 @@ Joriy vazifa bitta bo'ladi. Tugagach o'chiriladi, natijasi HANDOFF.md ga yozilad
 
 Epizodlar navbati push qilingan. HTML escape, kirillcha qidiruv va kalit so'zdagi maxsus belgilar tayyor. Egasi bajaradi:
 
-- [ ] Mini app yangi versiyasi chiqqanini tekshirish.
-- [ ] Vercel'ni repodan uzish.
+- [ ] Vercel'dagi eski `tmdb-vert` loyihasini repodan uzish (`tmdb-miniapp` qoladi).
 - [ ] Sinov serialiga 5-10 ta videoni birdaniga yuborib, hammasi tartib bilan qo'shilganini tekshirish.
 - [ ] Supportga `a < b & c` deb yozib, adminga yetib kelishini tekshirish.
 - [ ] Bir nechta eski kinoni ochib, tavsifda `<b>` yoki `&amp;` kabi belgilar ko'rinmasligini tekshirish.
